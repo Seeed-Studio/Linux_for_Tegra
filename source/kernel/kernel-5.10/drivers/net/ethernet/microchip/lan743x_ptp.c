@@ -28,8 +28,8 @@ static void lan743x_ptp_clock_set(struct lan743x_adapter *adapter,
 int lan743x_gpio_init(struct lan743x_adapter *adapter)
 {
 	struct lan743x_gpio *gpio = &adapter->gpio;
-
-	uint32_t val = 0;
+	
+	uint32_t hw_cfg = 0, led_mode = 0, led_behavior = 0;
 
 	spin_lock_init(&gpio->gpio_lock);
 
@@ -42,16 +42,29 @@ int lan743x_gpio_init(struct lan743x_adapter *adapter)
 	lan743x_csr_write(adapter, GPIO_CFG2, gpio->gpio_cfg2);
 	lan743x_csr_write(adapter, GPIO_CFG3, gpio->gpio_cfg3);
 
-	//configure LED
-	val = lan743x_csr_read(adapter, 0x0010);
-	val |= 0x00300004;
-	lan743x_csr_write(adapter, 0x0010, val);
+	// enable LED0 and LED1
+	hw_cfg = lan743x_csr_read(adapter, HW_CFG);
+	hw_cfg |= 0x00300004;
+	lan743x_csr_write(adapter, HW_CFG, hw_cfg);
 
-	val = lan743x_csr_read(adapter, 0x0018);
-	val &= 0xFFFFFF00;
-	val |= 0x00000018;
-	lan743x_csr_write(adapter, 0x0018, val);
-
+	// configure LED0 and LED1 behavior
+	led_mode = lan743x_csr_read(adapter, LED_MODE);
+	led_behavior = lan743x_csr_read(adapter, LED_BEHAVIOR);
+#ifdef CONFIG_LAN743X_FLIP_LED
+	// set LED0 to 1000Mbps, LED1 to link/activity
+	led_mode &= 0xFFFFFF00;
+	led_mode |= 0x0000000D;
+	led_behavior &= 0xFFFFFFF0;
+	led_behavior |= 0x000000001;
+#else
+	// set LED0 to link/activity, LED1 to 1000Mbps
+	led_mode &= 0xFFFFFF00;
+	led_mode |= 0x00000050;
+	led_behavior &= 0xFFFFFFF0;
+	led_behavior |= 0x00000002;
+#endif
+	lan743x_csr_write(adapter, LED_MODE, led_mode);
+	lan743x_csr_write(adapter, LED_BEHAVIOR, led_behavior);
 	return 0;
 }
 
@@ -990,6 +1003,8 @@ int lan743x_ptp_open(struct lan743x_adapter *adapter)
 	temp = lan743x_csr_read(adapter, PTP_TX_MOD2);
 	temp |= PTP_TX_MOD2_TX_PTP_CLR_UDPV4_CHKSUM_;
 	lan743x_csr_write(adapter, PTP_TX_MOD2, temp);
+	/* Default Timestamping */
+	lan743x_rx_set_tstamp_mode(adapter, HWTSTAMP_FILTER_NONE);
 	lan743x_ptp_enable(adapter);
 	lan743x_csr_write(adapter, INT_EN_SET, INT_BIT_1588_);
 	lan743x_csr_write(adapter, PTP_INT_EN_SET,
@@ -1148,7 +1163,9 @@ done:
 static void lan743x_ptp_disable(struct lan743x_adapter *adapter)
 {
 	struct lan743x_ptp *ptp = &adapter->ptp;
-
+	/* Disable Timestamping */
+	lan743x_rx_set_tstamp_mode(adapter, HWTSTAMP_FILTER_NONE);
+	
 	mutex_lock(&ptp->command_lock);
 	if (!lan743x_ptp_is_enabled(adapter)) {
 		netif_warn(adapter, drv, adapter->netdev,
@@ -1287,6 +1304,8 @@ int lan743x_ptp_ioctl(struct net_device *netdev, struct ifreq *ifr, int cmd)
 		break;
 	}
 
+	ret = lan743x_rx_set_tstamp_mode(adapter, config.rx_filter);
+	
 	if (!ret)
 		return copy_to_user(ifr->ifr_data, &config,
 			sizeof(config)) ? -EFAULT : 0;
