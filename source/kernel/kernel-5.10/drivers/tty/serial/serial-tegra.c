@@ -35,6 +35,7 @@
 #include <linux/tty_flip.h>
 #include <linux/timer.h>
 #include <linux/kthread.h>
+#include <linux/gpio/consumer.h>
 
 #define TEGRA_UART_TYPE				"TEGRA_UART"
 #define TX_EMPTY_STATUS				(UART_LSR_TEMT | UART_LSR_THRE)
@@ -104,6 +105,9 @@ struct tegra_baud_tolerance {
 };
 
 struct tegra_uart_port {
+	struct hrtimer rs485_de_timer;
+	bool rs_485_gpio_statu;
+	struct gpio_desc *rs485_de_gpio;
 	struct uart_port			uport;
 	const struct tegra_uart_chip_data	*cdata;
 
@@ -157,7 +161,7 @@ struct tegra_uart_port {
 	bool					early_printk_console_instance;
 };
 
-static void tegra_uart_start_next_tx(struct tegra_uart_port *tup);
+static int tegra_uart_start_next_tx(struct tegra_uart_port *tup);
 static int tegra_uart_start_rx_dma(struct tegra_uart_port *tup);
 static void tegra_uart_dma_channel_free(struct tegra_uart_port *tup,
 					bool dma_to_memory);
@@ -178,6 +182,25 @@ static inline struct tegra_uart_port *to_tegra_uport(struct uart_port *u)
 {
 	return container_of(u, struct tegra_uart_port, uport);
 }
+
+static inline void tegra_uart_rs485_de_assert(struct tegra_uart_port *tup)
+{
+	if (tup->rs485_de_gpio){
+	   gpiod_set_value(tup->rs485_de_gpio, 0);
+	   tup->rs_485_gpio_statu = true;
+	}
+
+}
+
+static inline void tegra_uart_rs485_de_deassert(struct tegra_uart_port *tup)
+{
+	if (tup->rs485_de_gpio){
+	   gpiod_set_value(tup->rs485_de_gpio, 1); 
+	   tup->rs_485_gpio_statu = false;
+	}
+
+}
+
 
 static unsigned int tegra_uart_get_mctrl(struct uart_port *u)
 {
@@ -568,6 +591,7 @@ static void tegra_uart_tx_dma_complete(void *args)
 		uart_write_wakeup(&tup->uport);
 	tegra_uart_start_next_tx(tup);
 	spin_unlock_irqrestore(&tup->uport.lock, flags);
+	
 }
 
 static int tegra_uart_start_tx_dma(struct tegra_uart_port *tup,
@@ -599,19 +623,19 @@ static int tegra_uart_start_tx_dma(struct tegra_uart_port *tup,
 	return 0;
 }
 
-static void tegra_uart_start_next_tx(struct tegra_uart_port *tup)
+static int tegra_uart_start_next_tx(struct tegra_uart_port *tup)
 {
 	unsigned long tail;
 	unsigned long count;
 	struct circ_buf *xmit = &tup->uport.state->xmit;
 
 	if (!tup->current_baud)
-		return;
+		return 0;
 
 	tail = (unsigned long)&xmit->buf[xmit->tail];
 	count = CIRC_CNT_TO_END(xmit->head, xmit->tail, UART_XMIT_SIZE);
 	if (!count)
-		return;
+		return 1;
 
 	if (tup->use_tx_pio || count < TEGRA_UART_MIN_DMA)
 		tegra_uart_start_pio_tx(tup, count);
@@ -619,6 +643,8 @@ static void tegra_uart_start_next_tx(struct tegra_uart_port *tup)
 		tegra_uart_start_pio_tx(tup, BYTES_TO_ALIGN(tail));
 	else
 		tegra_uart_start_tx_dma(tup, count);
+
+	return 0;
 }
 
 /* Called by serial core driver with u->lock taken. */
@@ -627,8 +653,11 @@ static void tegra_uart_start_tx(struct uart_port *u)
 	struct tegra_uart_port *tup = to_tegra_uport(u);
 	struct circ_buf *xmit = &u->state->xmit;
 
-	if (!uart_circ_empty(xmit) && !tup->tx_in_progress)
+	if (!uart_circ_empty(xmit) && !tup->tx_in_progress){
+		tegra_uart_rs485_de_assert(tup);
 		tegra_uart_start_next_tx(tup);
+	}
+
 }
 
 static unsigned int tegra_uart_tx_empty(struct uart_port *u)
@@ -664,6 +693,7 @@ static void tegra_uart_stop_tx(struct uart_port *u)
 	uart_xmit_advance(&tup->uport, count);
 	dmaengine_terminate_all(tup->tx_dma_chan);
 	tup->tx_in_progress = 0;
+	tegra_uart_rs485_de_deassert(tup);
 }
 
 static void tegra_uart_handle_tx_pio(struct tegra_uart_port *tup)
@@ -674,7 +704,11 @@ static void tegra_uart_handle_tx_pio(struct tegra_uart_port *tup)
 	tup->tx_in_progress = 0;
 	if (uart_circ_chars_pending(xmit) < WAKEUP_CHARS)
 		uart_write_wakeup(&tup->uport);
-	tegra_uart_start_next_tx(tup);
+	if(1 == tegra_uart_start_next_tx(tup)){
+		if (tup->rs485_de_gpio) {
+			hrtimer_start(&tup->rs485_de_timer, ns_to_ktime(10000), HRTIMER_MODE_REL);
+		}
+		}
 }
 
 static int tegra_uart_handle_rx_pio(struct tegra_uart_port *tup,
@@ -1869,6 +1903,25 @@ static const struct of_device_id tegra_uart_of_match[] = {
 	},
 };
 MODULE_DEVICE_TABLE(of, tegra_uart_of_match);
+static enum hrtimer_restart tegra_uart_rs485_de_hrtimer_callback(struct hrtimer *timer)
+{
+	struct tegra_uart_port *tup = container_of(timer, struct tegra_uart_port, rs485_de_timer);
+	struct uart_port *u = &tup->uport;
+	unsigned long lsr;
+
+	lsr = tegra_uart_read(tup, UART_LSR);
+
+	if (lsr & UART_LSR_TEMT) {
+		tegra_uart_rs485_de_deassert(tup);
+		dev_info(u->dev, "RS485: DE released (hrtimer)\n");
+		return HRTIMER_NORESTART;
+	}
+
+	// 没发完，继续轮询
+	hrtimer_forward_now(timer, ns_to_ktime(10000)); 
+	return HRTIMER_RESTART;
+}
+
 
 static int tegra_uart_probe(struct platform_device *pdev)
 {
@@ -1903,6 +1956,17 @@ static int tegra_uart_probe(struct platform_device *pdev)
 	u->type = PORT_TEGRA;
 	u->fifosize = TEGRA_UART_FIFO_SIZE;
 	tup->cdata = cdata;
+	tup->rs_485_gpio_statu = false;
+	tup->rs485_de_gpio = NULL;
+	tup->rs485_de_gpio = devm_gpiod_get_optional(&pdev->dev, "rs485-de", GPIOD_OUT_HIGH);
+	if (tup->rs485_de_gpio == NULL) {
+	   dev_err(&pdev->dev, "Failed to get RS485 DE gpio\n");
+	}else{
+	   dev_info(&pdev->dev, "RS485 DE gpio acquired, default LOW (recv mode)\n");
+	   hrtimer_init(&tup->rs485_de_timer, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
+	   tup->rs485_de_timer.function = tegra_uart_rs485_de_hrtimer_callback;
+	}
+	   
 
 	platform_set_drvdata(pdev, tup);
 	resource = platform_get_resource(pdev, IORESOURCE_MEM, 0);

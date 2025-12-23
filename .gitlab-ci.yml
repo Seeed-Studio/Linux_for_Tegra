@@ -1783,7 +1783,7 @@ recomputer-rugged-orin-nx-16g-j401:
       when: on_success
     - if: '$START_TASK == "recomputer-rugged-orin"'
       when: on_success
-    - if: '$START_TASK == "recomputer-rugged-orin-nx-8g"'
+    - if: '$START_TASK == "recomputer-rugged-orin-nx-16g"'
       when: on_success
     - if: '$START_TASK == $CI_JOB_STAGE'
       when: on_success
