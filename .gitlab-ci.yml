@@ -1636,12 +1636,15 @@ recomputer-rugged-orin-nano-4g-j401:
       - cp  mfi_recomputer-rugged-orin-j401.tar.gz  deploy/mfi_recomputer-rugged-orin-nano-4g-j401-qspiflash-5.1-35.5.0-$DATE_STR.tar.gz || true 
       - umount deploy
       - sed -i "s/<SOC>/t234/g" rootfs/etc/apt/sources.list.d/nvidia-l4t-apt-source.list
+      - sed -i 's|^ExecStart=/usr/lib/bluetooth/bluetoothd -d --noplugin=audio,a2dp,avrcp$|ExecStart=/usr/lib/bluetooth/bluetoothd -d|' rootfs/lib/systemd/system/bluetooth.service.d/nv-bluetooth-service.conf
       - mount --bind /sys ./rootfs/sys
       - mount --bind /dev ./rootfs/dev
       - mount --bind /dev/pts ./rootfs/dev/pts
       - mount --bind /proc ./rootfs/proc
       - cp /usr/bin/qemu-aarch64-static rootfs/usr/bin/
       - cp extra_scripts/rootfs_magic.sh rootfs
+      - cp extra_kernel_modules/bluetooth-auto-trust_1.0-1.deb rootfs
+      - chroot rootfs dpkg -i bluetooth-auto-trust_1.0-1.deb || true
       - chroot rootfs /rootfs_magic.sh
       # update kernel module dependencies
       - umount ./rootfs/sys
@@ -1695,12 +1698,15 @@ recomputer-rugged-orin-nano-8g-j401:
       - cp  mfi_recomputer-rugged-orin-j401.tar.gz  deploy/mfi_recomputer-rugged-orin-nano-8g-j401-qspiflash-5.1-35.5.0-$DATE_STR.tar.gz || true 
       - umount deploy
       - sed -i "s/<SOC>/t234/g" rootfs/etc/apt/sources.list.d/nvidia-l4t-apt-source.list
+      - sed -i 's|^ExecStart=/usr/lib/bluetooth/bluetoothd -d --noplugin=audio,a2dp,avrcp$|ExecStart=/usr/lib/bluetooth/bluetoothd -d|' rootfs/lib/systemd/system/bluetooth.service.d/nv-bluetooth-service.conf
       - mount --bind /sys ./rootfs/sys
       - mount --bind /dev ./rootfs/dev
       - mount --bind /dev/pts ./rootfs/dev/pts
       - mount --bind /proc ./rootfs/proc
       - cp /usr/bin/qemu-aarch64-static rootfs/usr/bin/
       - cp extra_scripts/rootfs_magic.sh rootfs
+      - cp extra_kernel_modules/bluetooth-auto-trust_1.0-1.deb rootfs
+      - chroot rootfs dpkg -i bluetooth-auto-trust_1.0-1.deb || true
       - chroot rootfs /rootfs_magic.sh
       # update kernel module dependencies
       - umount ./rootfs/sys
@@ -1755,12 +1761,15 @@ recomputer-rugged-orin-nx-8g-j401:
       - cp  mfi_recomputer-rugged-orin-j401.tar.gz  deploy/mfi_recomputer-rugged-orin-nx-8g-j401-qspiflash-5.1-35.5.0-$DATE_STR.tar.gz || true 
       - umount deploy
       - sed -i "s/<SOC>/t234/g" rootfs/etc/apt/sources.list.d/nvidia-l4t-apt-source.list
+      - sed -i 's|^ExecStart=/usr/lib/bluetooth/bluetoothd -d --noplugin=audio,a2dp,avrcp$|ExecStart=/usr/lib/bluetooth/bluetoothd -d|' rootfs/lib/systemd/system/bluetooth.service.d/nv-bluetooth-service.conf
       - mount --bind /sys ./rootfs/sys
       - mount --bind /dev ./rootfs/dev
       - mount --bind /dev/pts ./rootfs/dev/pts
       - mount --bind /proc ./rootfs/proc
       - cp /usr/bin/qemu-aarch64-static rootfs/usr/bin/
       - cp extra_scripts/rootfs_magic.sh rootfs
+      - cp extra_kernel_modules/bluetooth-auto-trust_1.0-1.deb rootfs
+      - chroot rootfs dpkg -i bluetooth-auto-trust_1.0-1.deb || true
       - chroot rootfs /rootfs_magic.sh
       # update kernel module dependencies
       - umount ./rootfs/sys
@@ -1815,12 +1824,15 @@ recomputer-rugged-orin-nx-16g-j401:
       - cp  mfi_recomputer-rugged-orin-j401.tar.gz  deploy/mfi_recomputer-rugged-orin-nx-16g-j401-qspiflash-5.1-35.5.0-$DATE_STR.tar.gz || true 
       - umount deploy
       - sed -i "s/<SOC>/t234/g" rootfs/etc/apt/sources.list.d/nvidia-l4t-apt-source.list
+      - sed -i 's|^ExecStart=/usr/lib/bluetooth/bluetoothd -d --noplugin=audio,a2dp,avrcp$|ExecStart=/usr/lib/bluetooth/bluetoothd -d|' rootfs/lib/systemd/system/bluetooth.service.d/nv-bluetooth-service.conf
       - mount --bind /sys ./rootfs/sys
       - mount --bind /dev ./rootfs/dev
       - mount --bind /dev/pts ./rootfs/dev/pts
       - mount --bind /proc ./rootfs/proc
       - cp /usr/bin/qemu-aarch64-static rootfs/usr/bin/
       - cp extra_scripts/rootfs_magic.sh rootfs
+      - cp extra_kernel_modules/bluetooth-auto-trust_1.0-1.deb rootfs
+      - chroot rootfs dpkg -i bluetooth-auto-trust_1.0-1.deb || true
       - chroot rootfs /rootfs_magic.sh
       # update kernel module dependencies
       - umount ./rootfs/sys
