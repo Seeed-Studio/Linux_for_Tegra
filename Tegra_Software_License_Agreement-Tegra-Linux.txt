@@ -27,11 +27,12 @@ by NVIDIA in source code format,
 c. Deploy, for your own use, the SOFTWARE on infrastructure you own or lease,
 and
 
-d. Distribute the SOFTWARE provided for use with operating systems distributed
-under the terms of an OSI-approved open source license as listed by the Open
-Source Initiative at http://opensource.org, provided that (i) the binary files
-thereof are not modified in any way (except for uncompressing of compressed
-files) and (ii) this Agreement is provided to each SOFTWARE recipient.
+d. Distribute the SOFTWARE provided for use with operating system kernels
+distributed under the terms of an OSI-approved open source license as listed by
+the Open Source Initiative at http://opensource.org, provided that (i) the
+binary files thereof are not modified in any way (except for uncompressing of
+compressed files) and (ii) this Agreement is provided to each SOFTWARE
+recipient.
 
 2. Limitations.
 
@@ -74,25 +75,26 @@ datacenter deployment.
 2.9 You may not use the SOFTWARE in any manner that would cause it to become
 subject to an open source software license, subject to the terms in the
 “Components Under Other Licenses” section below.  2.10 You acknowledge that the
-SOFTWARE as delivered is not tested or certified by NVIDIA for use in any system
-or application where the use of or failure of such system or application
-developed with the SOFTWARE could result in injury, death or catastrophic damage
-(each, a "Critical Application"). Examples of Critical Applications include use
-in avionics, navigation, autonomous vehicle applications, automotive products,
-military, medical, life support or other life critical applications. NVIDIA will
-not be liable to you or any third party, in whole or in part, for any claims or
-damages arising from these uses. You are solely responsible for ensuring that
-systems and applications developed with the SOFTWARE include sufficient safety
-and redundancy features, and comply with all applicable legal and regulatory
-standards and requirements.  2.11 You agree to defend, indemnify and hold
-harmless NVIDIA and its affiliates, and their respective employees, contractors,
-agents, officers and directors, from and against any and all claims, damages,
-obligations, losses, liabilities, costs or debt, fines, restitutions and
-expenses (including but not limited to attorney’s fees and costs incident to
-establishing the right of indemnification) arising out of or related to products
-or services that have been developed with or use the SOFTWARE (including for use
-in or for Critical Applications), and for use of the SOFTWARE outside of the
-scope of this Agreement or not in compliance with its terms.
+SOFTWARE as delivered is not tested or certified by NVIDIA for use in any
+system or application where the use of or failure of such system or application
+developed with the SOFTWARE could result in injury, death or catastrophic
+damage (each, a "Critical Application"). Examples of Critical Applications
+include use in avionics, navigation, autonomous vehicle applications,
+automotive products, military, medical, life support or other life critical
+applications. NVIDIA will not be liable to you or any third party, in whole or
+in part, for any claims or damages arising from these uses. You are solely
+responsible for ensuring that systems and applications developed with the
+SOFTWARE include sufficient safety and redundancy features, and comply with all
+applicable legal and regulatory standards and requirements.  2.11 You agree to
+defend, indemnify and hold harmless NVIDIA and its affiliates, and their
+respective employees, contractors, agents, officers and directors, from and
+against any and all claims, damages, obligations, losses, liabilities, costs or
+debt, fines, restitutions and expenses (including but not limited to attorney’s
+fees and costs incident to establishing the right of indemnification) arising
+out of or related to products or services that have been developed with or use
+the SOFTWARE (including for use in or for Critical Applications), and for use
+of the SOFTWARE outside of the scope of this Agreement or not in compliance
+with its terms.
 
 3. Authorized Users.
 
@@ -109,13 +111,15 @@ a breach of this Agreement if committed by your authorized users.
 4. Pre-Release SOFTWARE.
 
 The SOFTWARE versions identified as alpha, beta, preview or otherwise as
-pre-release may not be fully functional, may contain errors or design flaws, and
-may have reduced or different security, privacy, accessibility and reliability
-standards relative to commercial versions of NVIDIA software and materials.  You
-may use pre-release SOFTWARE at your own risk, understanding that pre-release
-SOFTWARE is not intended for use in production or business-critical systems and
-NVIDIA may choose not to make available a commercial version of any pre-release
-SOFTWARE.  5. Support and Updates.
+pre-release may not be fully functional, may contain errors or design flaws,
+and may have reduced or different security, privacy, accessibility and
+reliability standards relative to commercial versions of NVIDIA software and
+materials.  You may use pre-release SOFTWARE at your own risk, understanding
+that pre-release SOFTWARE is not intended for use in production or
+business-critical systems and NVIDIA may choose not to make available a
+commercial version of any pre-release SOFTWARE.
+
+5. Support and Updates.
 
 NVIDIA is not obligated to support any SOFTWARE, unless there is a separate
 agreement for this purpose. NVIDIA may, at its option, make available patches,
@@ -191,15 +195,16 @@ otherwise shared with any third party.
 10.1 Informal Resolution. If you or NVIDIA have any dispute, claim or
 controversy arising out of or relating to the SOFTWARE or this Agreement
 (“Dispute”), the parties agree to work in good faith to resolve the Dispute
-informally. If you have a Dispute, you must first contact NVIDIA and give NVIDIA
-an opportunity to resolve it by contacting NVIDIA by mail at NVIDIA Corporation,
-ATTN: Legal, 2788 San Tomas Expressway, Santa Clara, California, 95051. Either
-you or NVIDIA may seek to have a Dispute resolved in small claims court if all
-the requirements of the small claims court are satisfied. Either you or NVIDIA
-may seek to have a Dispute resolved in small claims court in your county of
-residence or the small claims court in closest proximity to your residence at
-any time before an arbitrator is appointed, and you may also bring a Dispute in
-small claims court in the Superior Court of California, County of Santa Clara.
+informally. If you have a Dispute, you must first contact NVIDIA and give
+NVIDIA an opportunity to resolve it by contacting NVIDIA by mail at NVIDIA
+Corporation, ATTN: Legal, 2788 San Tomas Expressway, Santa Clara, California,
+95051. Either you or NVIDIA may seek to have a Dispute resolved in small claims
+court if all the requirements of the small claims court are satisfied. Either
+you or NVIDIA may seek to have a Dispute resolved in small claims court in your
+county of residence or the small claims court in closest proximity to your
+residence at any time before an arbitrator is appointed, and you may also bring
+a Dispute in small claims court in the Superior Court of California, County of
+Santa Clara.
 
 10.2 Binding Arbitration. For any Disputes that are not resolved informally or
 by the small claims court, you and NVIDIA each agree to resolve any such Dispute
@@ -241,28 +246,28 @@ by notifying NVIDIA in writing within 30 days of commencement of use of the
 SOFTWARE, within 30 days of the effective date of this Agreement, or within 30
 days of any future change NVIDIA may make to this Section 10.4. Such written
 notification must be sent by mail to NVIDIA Corporation, Attn: Legal, 2788 San
-Tomas Expressway, Santa Clara, California, 95051 and must include (1) your name,
-(2) your address, (3) the reference to NVIDIA drivers as the software to which
-the notice relates, and (4) a clear statement indicating that you do not wish to
-resolve disputes through arbitration and demonstrating compliance with the
-30-day time limit to opt-out. Any opt-out notification received after the
+Tomas Expressway, Santa Clara, California, 95051 and must include (1) your
+name, (2) your address, (3) the reference to NVIDIA drivers as the software to
+which the notice relates, and (4) a clear statement indicating that you do not
+wish to resolve disputes through arbitration and demonstrating compliance with
+the 30-day time limit to opt-out. Any opt-out notification received after the
 opt-out deadline or not including the required items noted in (1)-(4) in the
 preceding sentence will not be valid and you will be required to pursue your
 Dispute in arbitration or small claims court. Opting out of this dispute
-resolution procedure will not affect the terms and conditions of this Agreement,
-which still apply to you. If you opt-out of any future change NVIDIA may make to
-this Section 10.4, the most recent version of Section 10.4 before the change you
-rejected will apply.
+resolution procedure will not affect the terms and conditions of this
+Agreement, which still apply to you. If you opt-out of any future change NVIDIA
+may make to this Section 10.4, the most recent version of Section 10.4 before
+the change you rejected will apply.
 
-10.5 Governing Law. You and NVIDIA each agree that all Disputes will be governed
-by the Federal Arbitration Act, in addition to the internal substantive laws of
-the State of Delaware and the United States, without regard to or application of
-its conflict of laws rules or principles. The United Nations Convention on
-Contracts for the International Sale of Goods is expressly disclaimed. Any
-translation of this Agreement is done for local requirements and, if there is a
-dispute between the English and any non-English versions, you and NVIDIA agree
-that the English version of this Agreement will govern to the extent not
-prohibited by local law in your jurisdiction.
+10.5 Governing Law. You and NVIDIA each agree that all Disputes will be
+governed by the Federal Arbitration Act, in addition to the internal
+substantive laws of the State of Delaware and the United States, without regard
+to or application of its conflict of laws rules or principles. The United
+Nations Convention on Contracts for the International Sale of Goods is
+expressly disclaimed. Any translation of this Agreement is done for local
+requirements and, if there is a dispute between the English and any non-English
+versions, you and NVIDIA agree that the English version of this Agreement will
+govern to the extent not prohibited by local law in your jurisdiction.
 
 11. Disclaimer of Warranties.
 
@@ -318,8 +323,8 @@ data such as GPU and CPU, and operating system.
 The SOFTWARE may contain links to third party websites and services. NVIDIA
 encourages you to review the privacy statements on those sites and services that
 you choose to visit to understand how they may collect, use and share your data.
-NVIDIA is not responsible for the privacy statements or practices of third party
-sites or services.
+NVIDIA is not responsible for the privacy statements or practices of
+third party sites or services.
 
 Please review the NVIDIA Privacy Policy, located at
 https://www.nvidia.com/en-us/about-nvidia/privacy-policy, which explains
@@ -336,8 +341,8 @@ is null and void.
 15. Trade Compliance.
 
  You agree to comply with all applicable export, import, trade and economic
-sanctions laws and regulations, including U.S. Export Administration Regulations
-and Office of Foreign Assets Control regulations. These laws include
+sanctions laws and regulations, including U.S. Export Administration
+Regulations and Office of Foreign Assets Control regulations. These laws include
 restrictions on destinations, end-users and end-use.
 
 16. Government Use.
@@ -345,9 +350,9 @@ restrictions on destinations, end-users and end-use.
 The SOFTWARE, including related documentation (“Protected Items”) is a
 “Commercial product” as this term is defined at 48 C.F.R. 2.101, consisting of
 “commercial computer software” and “commercial computer software documentation”
-as such terms are used in, respectively, 48 C.F.R. 12.212 and 48 C.F.R. 227.7202
-& 252.227-7014(a)(1). Before any Protected Items are supplied to the U.S.
-Government, you will (i) inform the U.S. Government in writing that the
+as such terms are used in, respectively, 48 C.F.R. 12.212 and 48 C.F.R.
+227.7202 & 252.227-7014(a)(1). Before any Protected Items are supplied to the
+U.S. Government, you will (i) inform the U.S. Government in writing that the
 Protected Items are and must be treated as commercial computer software and
 commercial computer software documentation developed at private expense; (ii)
 inform the U.S. Government that the Protected Items are provided subject to the
@@ -392,4 +397,4 @@ obligation later.
 For any questions regarding this Agreement, please contact NVIDIA at
 driver-licensing@nvidia.com
 
-(v. November 23, 2023)
+(v. February 25, 2025)
