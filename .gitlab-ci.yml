@@ -1643,9 +1643,17 @@ recomputer-rugged-orin-nano-4g-j401:
       - mount --bind /proc ./rootfs/proc
       - cp /usr/bin/qemu-aarch64-static rootfs/usr/bin/
       - cp extra_scripts/rootfs_magic.sh rootfs
+      - KER_NUM=`basename $(find ./rootfs/lib/modules -mindepth 1 -maxdepth 1 -type d)`
+      - mkdir -p rootfs/lib/modules/$KER_NUM/kernel/drivers/net/wireless/realtek/rtl8852be/
+      - cp extra_kernel_modules/rtl8852be/8852be.ko rootfs/lib/modules/$KER_NUM/kernel/drivers/net/wireless/realtek/rtl8852be/
+      - cp extra_kernel_modules/rtl8852be/rtk_btusb.ko rootfs/lib/modules/$KER_NUM/kernel/drivers/bluetooth/realtek/rtk_btusb.ko
+      - cp extra_kernel_modules/rtl8852be/rtl8852bu_fw rootfs/lib/firmware/rtl8852bu_fw
+      - cp extra_kernel_modules/rtl8852be/rtl8852bu_config rootfs/lib/firmware/rtl8852bu_config
       - cp extra_kernel_modules/bluetooth-auto-trust_1.0-1.deb rootfs
       - chroot rootfs dpkg -i bluetooth-auto-trust_1.0-1.deb || true
       - chroot rootfs /rootfs_magic.sh
+      - chroot rootfs depmod -a $KER_NUM
+      - echo "install btusb /sbin/modprobe rtk_btusb; /sbin/modprobe --ignore-install btusb" > rootfs/etc/modprobe.d/rtl8852be.conf
       # update kernel module dependencies
       - umount ./rootfs/sys
       - umount ./rootfs/dev/pts
@@ -1705,9 +1713,17 @@ recomputer-rugged-orin-nano-8g-j401:
       - mount --bind /proc ./rootfs/proc
       - cp /usr/bin/qemu-aarch64-static rootfs/usr/bin/
       - cp extra_scripts/rootfs_magic.sh rootfs
+      - KER_NUM=`basename $(find ./rootfs/lib/modules -mindepth 1 -maxdepth 1 -type d)`
+      - mkdir -p rootfs/lib/modules/$KER_NUM/kernel/drivers/net/wireless/realtek/rtl8852be/
+      - cp extra_kernel_modules/rtl8852be/8852be.ko rootfs/lib/modules/$KER_NUM/kernel/drivers/net/wireless/realtek/rtl8852be/
+      - cp extra_kernel_modules/rtl8852be/rtk_btusb.ko rootfs/lib/modules/$KER_NUM/kernel/drivers/bluetooth/realtek/rtk_btusb.ko
+      - cp extra_kernel_modules/rtl8852be/rtl8852bu_fw rootfs/lib/firmware/rtl8852bu_fw
+      - cp extra_kernel_modules/rtl8852be/rtl8852bu_config rootfs/lib/firmware/rtl8852bu_config
       - cp extra_kernel_modules/bluetooth-auto-trust_1.0-1.deb rootfs
       - chroot rootfs dpkg -i bluetooth-auto-trust_1.0-1.deb || true
       - chroot rootfs /rootfs_magic.sh
+      - chroot rootfs depmod -a $KER_NUM
+      - echo "install btusb /sbin/modprobe rtk_btusb; /sbin/modprobe --ignore-install btusb" > rootfs/etc/modprobe.d/rtl8852be.conf
       # update kernel module dependencies
       - umount ./rootfs/sys
       - umount ./rootfs/dev/pts
@@ -1768,9 +1784,17 @@ recomputer-rugged-orin-nx-8g-j401:
       - mount --bind /proc ./rootfs/proc
       - cp /usr/bin/qemu-aarch64-static rootfs/usr/bin/
       - cp extra_scripts/rootfs_magic.sh rootfs
+      - KER_NUM=`basename $(find ./rootfs/lib/modules -mindepth 1 -maxdepth 1 -type d)`
+      - mkdir -p rootfs/lib/modules/$KER_NUM/kernel/drivers/net/wireless/realtek/rtl8852be/
+      - cp extra_kernel_modules/rtl8852be/8852be.ko rootfs/lib/modules/$KER_NUM/kernel/drivers/net/wireless/realtek/rtl8852be/
+      - cp extra_kernel_modules/rtl8852be/rtk_btusb.ko rootfs/lib/modules/$KER_NUM/kernel/drivers/bluetooth/realtek/rtk_btusb.ko
+      - cp extra_kernel_modules/rtl8852be/rtl8852bu_fw rootfs/lib/firmware/rtl8852bu_fw
+      - cp extra_kernel_modules/rtl8852be/rtl8852bu_config rootfs/lib/firmware/rtl8852bu_config
       - cp extra_kernel_modules/bluetooth-auto-trust_1.0-1.deb rootfs
       - chroot rootfs dpkg -i bluetooth-auto-trust_1.0-1.deb || true
       - chroot rootfs /rootfs_magic.sh
+      - chroot rootfs depmod -a $KER_NUM
+      - echo "install btusb /sbin/modprobe rtk_btusb; /sbin/modprobe --ignore-install btusb" > rootfs/etc/modprobe.d/rtl8852be.conf
       # update kernel module dependencies
       - umount ./rootfs/sys
       - umount ./rootfs/dev/pts
@@ -1831,9 +1855,17 @@ recomputer-rugged-orin-nx-16g-j401:
       - mount --bind /proc ./rootfs/proc
       - cp /usr/bin/qemu-aarch64-static rootfs/usr/bin/
       - cp extra_scripts/rootfs_magic.sh rootfs
+      - KER_NUM=`basename $(find ./rootfs/lib/modules -mindepth 1 -maxdepth 1 -type d)`
+      - mkdir -p rootfs/lib/modules/$KER_NUM/kernel/drivers/net/wireless/realtek/rtl8852be/
+      - cp extra_kernel_modules/rtl8852be/8852be.ko rootfs/lib/modules/$KER_NUM/kernel/drivers/net/wireless/realtek/rtl8852be/
+      - cp extra_kernel_modules/rtl8852be/rtk_btusb.ko rootfs/lib/modules/$KER_NUM/kernel/drivers/bluetooth/realtek/rtk_btusb.ko
+      - cp extra_kernel_modules/rtl8852be/rtl8852bu_fw rootfs/lib/firmware/rtl8852bu_fw
+      - cp extra_kernel_modules/rtl8852be/rtl8852bu_config rootfs/lib/firmware/rtl8852bu_config
       - cp extra_kernel_modules/bluetooth-auto-trust_1.0-1.deb rootfs
       - chroot rootfs dpkg -i bluetooth-auto-trust_1.0-1.deb || true
       - chroot rootfs /rootfs_magic.sh
+      - chroot rootfs depmod -a $KER_NUM
+      - echo "install btusb /sbin/modprobe rtk_btusb; /sbin/modprobe --ignore-install btusb" > rootfs/etc/modprobe.d/rtl8852be.conf
       # update kernel module dependencies
       - umount ./rootfs/sys
       - umount ./rootfs/dev/pts
