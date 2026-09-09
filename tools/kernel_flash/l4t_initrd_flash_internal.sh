@@ -868,6 +868,7 @@ package_flashutils()
 	cp -a "${L4T_INITRD_FLASH_DIR}"/* "${temp_kernelflash}"
 	cp "${LINUX_BASE_DIR}/${target_board}.conf" "${workdir}/"
 	cp "${LINUX_BASE_DIR}/"*.common "${workdir}/"
+	cp "${LINUX_BASE_DIR}/nv_public_common_board.conf" "${workdir}/" 2>/dev/null || true
 	mkdir -p "${workdir}/unified_flash/"
 	cp -a "${LINUX_BASE_DIR}/unified_flash/tools" "${temp_unified_flash}/tools"
 	cp -a "${LINUX_BASE_DIR}/unified_flash/version-nv-sdk.txt" "${temp_unified_flash}/version-nv-sdk.txt"
@@ -955,6 +956,7 @@ EOF
 		cp -a "${L4T_INITRD_FLASH_DIR}"/* "${temp_kernelflash}"
 		cp "${LINUX_BASE_DIR}/${target_board}.conf" "${workdir}/"
 		cp "${LINUX_BASE_DIR}/"*.common "${workdir}/"
+		cp "${LINUX_BASE_DIR}/nv_public_common_board.conf" "${workdir}/" 2>/dev/null || true
 		if [ -n "${network}" ]; then
 			mkdir "${workdir}/rootfs"
 		fi
