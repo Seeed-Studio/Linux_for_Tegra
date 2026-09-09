@@ -12,7 +12,7 @@
  * 2. Redistributions in binary form must reproduce the above copyright notice,
  * this list of conditions and the following disclaimer in the documentation
  * and/or other materials provided with the distribution.
- * 
+ *
  * 3. Neither the name of the copyright holder nor the names of its
  * contributors may be used to endorse or promote products derived from
  * this software without specific prior written permission.
@@ -372,7 +372,7 @@ pinmux@ac281000 {
 				nvidia,function = "eth3_mdio";
 				nvidia,pull = <TEGRA_PIN_PULL_NONE>;
 				nvidia,tristate = <TEGRA_PIN_DISABLE>;
-				nvidia,enable-input = <TEGRA_PIN_DISABLE>;
+				nvidia,enable-input = <TEGRA_PIN_ENABLE>;
 				nvidia,drv-type = <TEGRA_PIN_1X_DRIVER>;
 				nvidia,e-io-od = <TEGRA_PIN_DISABLE>;
 				nvidia,e-lpbk = <TEGRA_PIN_DISABLE>;
@@ -519,6 +519,28 @@ pinmux@ac281000 {
 				nvidia,pull = <TEGRA_PIN_PULL_NONE>;
 				nvidia,tristate = <TEGRA_PIN_ENABLE>;
 				nvidia,enable-input = <TEGRA_PIN_ENABLE>;
+				nvidia,drv-type = <TEGRA_PIN_1X_DRIVER>;
+				nvidia,e-io-od = <TEGRA_PIN_DISABLE>;
+				nvidia,e-lpbk = <TEGRA_PIN_DISABLE>;
+			};
+
+			pwm2_pf7 {
+				nvidia,pins = "pwm2_pf7";
+				nvidia,function = "gp_pwm2";
+				nvidia,pull = <TEGRA_PIN_PULL_NONE>;
+				nvidia,tristate = <TEGRA_PIN_DISABLE>;
+				nvidia,enable-input = <TEGRA_PIN_DISABLE>;
+				nvidia,drv-type = <TEGRA_PIN_1X_DRIVER>;
+				nvidia,e-io-od = <TEGRA_PIN_DISABLE>;
+				nvidia,e-lpbk = <TEGRA_PIN_DISABLE>;
+			};
+
+			pwm3_pg0 {
+				nvidia,pins = "pwm3_pg0";
+				nvidia,function = "gp_pwm3";
+				nvidia,pull = <TEGRA_PIN_PULL_NONE>;
+				nvidia,tristate = <TEGRA_PIN_DISABLE>;
+				nvidia,enable-input = <TEGRA_PIN_DISABLE>;
 				nvidia,drv-type = <TEGRA_PIN_1X_DRIVER>;
 				nvidia,e-io-od = <TEGRA_PIN_DISABLE>;
 				nvidia,e-lpbk = <TEGRA_PIN_DISABLE>;
@@ -777,6 +799,17 @@ pinmux@ac281000 {
 				nvidia,e-lpbk = <TEGRA_PIN_DISABLE>;
 			};
 
+			spi1_cs1_pk3 {
+				nvidia,pins = "spi1_cs1_pk3";
+				nvidia,function = "spi1_cs1";
+				nvidia,pull = <TEGRA_PIN_PULL_NONE>;
+				nvidia,tristate = <TEGRA_PIN_DISABLE>;
+				nvidia,enable-input = <TEGRA_PIN_DISABLE>;
+				nvidia,drv-type = <TEGRA_PIN_1X_DRIVER>;
+				nvidia,e-io-od = <TEGRA_PIN_DISABLE>;
+				nvidia,e-lpbk = <TEGRA_PIN_DISABLE>;
+			};
+
 			extperiph1_clk_pk4 {
 				nvidia,pins = "extperiph1_clk_pk4";
 				nvidia,function = "extperiph1_clk";
@@ -835,6 +868,17 @@ pinmux@ac281000 {
 			fan_tach0_pl2 {
 				nvidia,pins = "fan_tach0_pl2";
 				nvidia,function = "nv_therm_fan_tach0";
+				nvidia,pull = <TEGRA_PIN_PULL_NONE>;
+				nvidia,tristate = <TEGRA_PIN_ENABLE>;
+				nvidia,enable-input = <TEGRA_PIN_ENABLE>;
+				nvidia,drv-type = <TEGRA_PIN_1X_DRIVER>;
+				nvidia,e-io-od = <TEGRA_PIN_DISABLE>;
+				nvidia,e-lpbk = <TEGRA_PIN_DISABLE>;
+			};
+
+			soc_gpio127_pl3 {
+				nvidia,pins = "soc_gpio127_pl3";
+				nvidia,function = "nv_therm_fan_tach1";
 				nvidia,pull = <TEGRA_PIN_PULL_NONE>;
 				nvidia,tristate = <TEGRA_PIN_ENABLE>;
 				nvidia,enable-input = <TEGRA_PIN_ENABLE>;
@@ -1544,28 +1588,6 @@ pinmux@ac281000 {
 				nvidia,e-lpbk = <TEGRA_PIN_DISABLE>;
 			};
 
-			pwm2_pf7 {
-				nvidia,pins = "pwm2_pf7";
-				nvidia,function = "rsvd2";
-				nvidia,pull = <TEGRA_PIN_PULL_NONE>;
-				nvidia,tristate = <TEGRA_PIN_DISABLE>;
-				nvidia,enable-input = <TEGRA_PIN_DISABLE>;
-				nvidia,drv-type = <TEGRA_PIN_1X_DRIVER>;
-				nvidia,e-io-od = <TEGRA_PIN_DISABLE>;
-				nvidia,e-lpbk = <TEGRA_PIN_DISABLE>;
-			};
-
-			pwm3_pg0 {
-				nvidia,pins = "pwm3_pg0";
-				nvidia,function = "rsvd2";
-				nvidia,pull = <TEGRA_PIN_PULL_NONE>;
-				nvidia,tristate = <TEGRA_PIN_DISABLE>;
-				nvidia,enable-input = <TEGRA_PIN_DISABLE>;
-				nvidia,drv-type = <TEGRA_PIN_1X_DRIVER>;
-				nvidia,e-io-od = <TEGRA_PIN_DISABLE>;
-				nvidia,e-lpbk = <TEGRA_PIN_DISABLE>;
-			};
-
 			cpu_pwr_req_ph0 {
 				nvidia,pins = "cpu_pwr_req_ph0";
 				nvidia,function = "rsvd0";
@@ -1654,31 +1676,9 @@ pinmux@ac281000 {
 				nvidia,e-lpbk = <TEGRA_PIN_DISABLE>;
 			};
 
-			spi1_cs1_pk3 {
-				nvidia,pins = "spi1_cs1_pk3";
-				nvidia,function = "rsvd1";
-				nvidia,pull = <TEGRA_PIN_PULL_NONE>;
-				nvidia,tristate = <TEGRA_PIN_DISABLE>;
-				nvidia,enable-input = <TEGRA_PIN_ENABLE>;
-				nvidia,drv-type = <TEGRA_PIN_1X_DRIVER>;
-				nvidia,e-io-od = <TEGRA_PIN_DISABLE>;
-				nvidia,e-lpbk = <TEGRA_PIN_DISABLE>;
-			};
-
 			soc_gpio125_pl1 {
 				nvidia,pins = "soc_gpio125_pl1";
 				nvidia,function = "rsvd0";
-				nvidia,pull = <TEGRA_PIN_PULL_NONE>;
-				nvidia,tristate = <TEGRA_PIN_DISABLE>;
-				nvidia,enable-input = <TEGRA_PIN_DISABLE>;
-				nvidia,drv-type = <TEGRA_PIN_1X_DRIVER>;
-				nvidia,e-io-od = <TEGRA_PIN_DISABLE>;
-				nvidia,e-lpbk = <TEGRA_PIN_DISABLE>;
-			};
-
-			soc_gpio127_pl3 {
-				nvidia,pins = "soc_gpio127_pl3";
-				nvidia,function = "rsvd1";
 				nvidia,pull = <TEGRA_PIN_PULL_NONE>;
 				nvidia,tristate = <TEGRA_PIN_DISABLE>;
 				nvidia,enable-input = <TEGRA_PIN_DISABLE>;
@@ -1733,6 +1733,17 @@ pinmux@ac281000 {
 
 			dap6_sclk_pp2 {
 				nvidia,pins = "dap6_sclk_pp2";
+				nvidia,function = "rsvd1";
+				nvidia,pull = <TEGRA_PIN_PULL_NONE>;
+				nvidia,tristate = <TEGRA_PIN_DISABLE>;
+				nvidia,enable-input = <TEGRA_PIN_ENABLE>;
+				nvidia,drv-type = <TEGRA_PIN_1X_DRIVER>;
+				nvidia,e-io-od = <TEGRA_PIN_DISABLE>;
+				nvidia,e-lpbk = <TEGRA_PIN_DISABLE>;
+			};
+
+			dap6_dout_pp3 {
+				nvidia,pins = "dap6_dout_pp3";
 				nvidia,function = "rsvd1";
 				nvidia,pull = <TEGRA_PIN_PULL_NONE>;
 				nvidia,tristate = <TEGRA_PIN_DISABLE>;
@@ -2707,17 +2718,6 @@ pinmux@ac281000 {
 			soc_gpio131_pl7 {
 				nvidia,pins = "soc_gpio131_pl7";
 				nvidia,function = "rsvd0";
-				nvidia,pull = <TEGRA_PIN_PULL_DOWN>;
-				nvidia,tristate = <TEGRA_PIN_ENABLE>;
-				nvidia,enable-input = <TEGRA_PIN_DISABLE>;
-				nvidia,drv-type = <TEGRA_PIN_1X_DRIVER>;
-				nvidia,e-io-od = <TEGRA_PIN_DISABLE>;
-				nvidia,e-lpbk = <TEGRA_PIN_DISABLE>;
-			};
-
-			dap6_dout_pp3 {
-				nvidia,pins = "dap6_dout_pp3";
-				nvidia,function = "rsvd1";
 				nvidia,pull = <TEGRA_PIN_PULL_DOWN>;
 				nvidia,tristate = <TEGRA_PIN_ENABLE>;
 				nvidia,enable-input = <TEGRA_PIN_DISABLE>;

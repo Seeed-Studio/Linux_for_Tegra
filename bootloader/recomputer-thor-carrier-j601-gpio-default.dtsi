@@ -12,7 +12,7 @@
  * 2. Redistributions in binary form must reproduce the above copyright notice,
  * this list of conditions and the following disclaimer in the documentation
  * and/or other materials provided with the distribution.
- * 
+ *
  * 3. Neither the name of the copyright holder nor the names of its
  * contributors may be used to endorse or promote products derived from
  * this software without specific prior written permission.
@@ -37,10 +37,14 @@ gpio@ac300000 {
 			TEGRA264_MAIN_GPIO(F, 4)
 			TEGRA264_MAIN_GPIO(H, 5)
 			TEGRA264_MAIN_GPIO(H, 6)
-			TEGRA264_MAIN_GPIO(K, 3)
+			TEGRA264_MAIN_GPIO(H, 7)
+			TEGRA264_MAIN_GPIO(J, 0)
+			TEGRA264_MAIN_GPIO(J, 1)
+			TEGRA264_MAIN_GPIO(J, 2)
 			TEGRA264_MAIN_GPIO(L, 4)
 			TEGRA264_MAIN_GPIO(M, 1)
 			TEGRA264_MAIN_GPIO(P, 1)
+			TEGRA264_MAIN_GPIO(P, 3)
 			TEGRA264_MAIN_GPIO(Q, 4)
 			TEGRA264_MAIN_GPIO(Q, 5)
 			TEGRA264_MAIN_GPIO(Q, 6)
@@ -66,8 +70,6 @@ gpio@ac300000 {
 			TEGRA264_MAIN_GPIO(AL, 0)
 			>;
 		gpio-output-low = <
-			TEGRA264_MAIN_GPIO(F, 7)
-			TEGRA264_MAIN_GPIO(G, 0)
 			TEGRA264_MAIN_GPIO(H, 0)
 			TEGRA264_MAIN_GPIO(H, 1)
 			TEGRA264_MAIN_GPIO(L, 1)
@@ -87,11 +89,6 @@ gpio@ac300000 {
 			TEGRA264_MAIN_GPIO(F, 0)
 			TEGRA264_MAIN_GPIO(F, 1)
 			TEGRA264_MAIN_GPIO(F, 2)
-			TEGRA264_MAIN_GPIO(H, 7)
-			TEGRA264_MAIN_GPIO(J, 0)
-			TEGRA264_MAIN_GPIO(J, 1)
-			TEGRA264_MAIN_GPIO(J, 2)
-			TEGRA264_MAIN_GPIO(L, 3)
 			TEGRA264_MAIN_GPIO(P, 0)
 			TEGRA264_MAIN_GPIO(U, 3)
 			TEGRA264_MAIN_GPIO(U, 6)
