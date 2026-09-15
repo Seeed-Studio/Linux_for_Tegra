@@ -75,13 +75,35 @@ find_partition_node()
     local partlabel
 
     if [ "${target_dir}" != "" ]; then
-        mount_dev_name=$( findmnt -n -o SOURCE --target "${target_dir}" )
+        # There can be stacked mounts on the same mount point while running in
+        # the recovery initrd. findmnt prints all matching sources in that
+        # case, with the active/top-most mount last. Passing the multi-line
+        # result to lsblk makes it look like one invalid device name.
+        mount_dev_name=$( findmnt -n -o SOURCE --target "${target_dir}" | tail -n 1 )
     else
-        mount_dev_name=$( findmnt -n -o SOURCE --target / )
+        mount_dev_name=$( findmnt -n -o SOURCE --target / | tail -n 1 )
     fi
-    active_storage=$( lsblk -sl "${mount_dev_name}" -o NAME,TYPE | grep "disk" | awk '{print $1}' )
+    if [ -z "${mount_dev_name}" ] || [ ! -b "${mount_dev_name}" ]; then
+        ota_log "Failed to get the mounted block device for ${target_dir:-/}. Exiting..."
+        return 1
+    fi
+
+    active_storage=$( lsblk -sln "${mount_dev_name}" -o NAME,TYPE \
+        | awk '$2 == "disk" {print $1; exit}' )
+    if [ -z "${active_storage}" ]; then
+        ota_log "Failed to get the active storage device for ${mount_dev_name}. Exiting..."
+        return 1
+    fi
     active_dev_node="/dev/${active_storage}"
+    if [ ! -b "${active_dev_node}" ]; then
+        ota_log "The active storage device ${active_dev_node} does not exist. Exiting..."
+        return 1
+    fi
     num_of_partitions=$( partx -g "${active_dev_node}" | wc -l )
+    if [ "${num_of_partitions}" -eq 0 ]; then
+        ota_log "No partitions are found on ${active_dev_node}. Exiting..."
+        return 1
+    fi
 
     # shellcheck disable=SC2086
     for idx in $(seq 1 ${num_of_partitions});
