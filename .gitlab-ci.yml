@@ -373,6 +373,25 @@ stages:
   - cp ota_payload_package.tar.gz ../../deploy/ota_$CONFIG-$OTA_BASE_VER-to-$JETSONVER-$DATE_STR.tar.gz || true
   - cp chksum-ota-$CI_JOB_STAGE-$OTA_BASE_VER-$DATE_STR.txt ../../deploy/ || true
   - umount ../../deploy
+  # generate and upload the bootloader-only OTA payload package (base version is always
+  # R39-2; used for the 2nd round of an R35/R36 OTA or a standalone bootloader update)
+  - cd ../..
+  - >
+    BL_SPEC_ALIAS="$(echo "${CONFIG^^}-R39-2" | sed 's/\-/_/g')_ALIAS";
+    BL_SPEC_ARRAY="$(source tools/ota_tools/version_upgrade/ota_board_specs.conf && eval echo "\$${BL_SPEC_ALIAS}")";
+    if [ -n "$BL_SPEC_ARRAY" ]; then
+      sudo -E ./tools/ota_tools/version_upgrade/l4t_generate_ota_package.sh -b --external-device nvme0n1 -S 80GiB $CONFIG R39-2 &&
+      cd bootloader/$CONFIG &&
+      md5sum ota_payload_package.tar.gz > chksum-ota-$CI_JOB_STAGE-bootloader-only-$DATE_STR.txt &&
+      sha256sum ota_payload_package.tar.gz >> chksum-ota-$CI_JOB_STAGE-bootloader-only-$DATE_STR.txt &&
+      mkdir -p ../../deploy &&
+      mount -t cifs -o username=$SMB_USER,password=$SMB_PWD,vers=3.0,uid=`id -u`,gid=`id -g`,rw,file_mode=0664 //192.168.1.77/red_2t/jetson ../../deploy &&
+      cp ota_payload_package.tar.gz ../../deploy/ota_$CONFIG-R39-2-bootloader-only-to-$JETSONVER-$DATE_STR.tar.gz || true;
+      cp chksum-ota-$CI_JOB_STAGE-bootloader-only-$DATE_STR.txt ../../deploy/ || true;
+      umount ../../deploy;
+    else
+      echo "Warning: no OTA spec alias ${BL_SPEC_ALIAS} found, skip bootloader-only package";
+    fi
 
 jetson-agx-thor-devkit:
   stage: jetson-agx-thor-devkit
