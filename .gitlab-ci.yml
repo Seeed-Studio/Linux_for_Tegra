@@ -152,6 +152,7 @@ stages:
       cp ../kernel/dtb/tegra234-p3767-camera-p3768-imx477-dual-seeed.dtbo ../rootfs/boot/;
       cp ../kernel/dtb/tegra234-p3767-camera-p3768-imx219-imx477.dtbo ../rootfs/boot/;
       cp ../kernel/dtb/tegra234-p3767-camera-p3768-imx477-imx219.dtbo ../rootfs/boot/;
+      cp ../kernel/dtb/tegra234-p3767-camera-p3768-imx296ll-dual-seeed.dtbo ../rootfs/boot/;
       cp ../kernel/dtb/tegra234-stereolabs-zedx-j501-overlay.dtbo ../rootfs/boot/;
       cp ../kernel/dtb/tegra234-stereolabs-zedx-j401-overlay.dtbo ../rootfs/boot/;
     fi
@@ -316,6 +317,7 @@ stages:
       cp ../kernel/dtb/tegra234-p3767-camera-p3768-imx477-dual-seeed.dtbo ../rootfs/boot/;
       cp ../kernel/dtb/tegra234-p3767-camera-p3768-imx219-imx477.dtbo ../rootfs/boot/;
       cp ../kernel/dtb/tegra234-p3767-camera-p3768-imx477-imx219.dtbo ../rootfs/boot/;
+      cp ../kernel/dtb/tegra234-p3767-camera-p3768-imx296ll-dual-seeed.dtbo ../rootfs/boot/;
       cp ../kernel/dtb/tegra234-stereolabs-zedx-j501-overlay.dtbo ../rootfs/boot/;
       cp ../kernel/dtb/tegra234-stereolabs-zedx-j401-overlay.dtbo ../rootfs/boot/;
     fi
