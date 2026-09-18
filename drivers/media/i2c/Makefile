@@ -31,6 +31,7 @@ obj-m += nv_hawk_owl.o
 obj-m += max929x.o
 obj-m += nv_cam.o
 obj-m += maxim-serdes/
+obj-m += stereolabs/
 endif
 
 obj-m += pca9570.o
