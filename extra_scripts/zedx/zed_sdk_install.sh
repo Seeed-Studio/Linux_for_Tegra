@@ -73,6 +73,11 @@ fi
 
 # ---- 3. Python API (pyzed) ----
 echo "[3/6] pyzed Python API (处理 PEP668 / numpy 冲突)..."
+if ! python3 -m pip --version >/dev/null 2>&1; then
+    echo "  python3-pip 未安装, 通过 apt 安装 (需要网络)..."
+    apt-get update -qq
+    DEBIAN_FRONTEND=noninteractive apt-get install -y python3-pip
+fi
 if python3 -c "import pyzed" 2>/dev/null; then
     echo "  已安装, 跳过"
 else
