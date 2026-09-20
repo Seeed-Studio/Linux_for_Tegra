@@ -78,6 +78,12 @@ if ! python3 -m pip --version >/dev/null 2>&1; then
     apt-get update -qq
     DEBIAN_FRONTEND=noninteractive apt-get install -y python3-pip
 fi
+# libturbojpeg.so.0: pip 版 opencv (及 libsl_zed) 的运行时依赖, L4T rootfs 默认不带
+if ! ldconfig -p 2>/dev/null | grep -q "libturbojpeg.so.0 "; then
+    echo "  安装 libturbojpeg (opencv/libsl_zed 运行时依赖)..."
+    apt-get update -qq
+    DEBIAN_FRONTEND=noninteractive apt-get install -y libturbojpeg
+fi
 if python3 -c "import pyzed" 2>/dev/null; then
     echo "  已安装, 跳过"
 else
