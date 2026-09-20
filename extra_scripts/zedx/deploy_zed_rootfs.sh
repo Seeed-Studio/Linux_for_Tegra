@@ -37,7 +37,7 @@ warn() { echo -e "\e[1;33m[deploy-zed]\e[0m $*" >&2; }
 [ -d "$ROOTFS" ] || { warn "找不到 rootfs: $ROOTFS"; exit 1; }
 for f in driver_zed_loader.service zed_x_daemon.service IMU_Daemon.service \
          99-bmi-spsc.rules ZEDX_Driver ZEDX_Daemon IMU_Daemon \
-         zed-nito.conf zedx_ar0234.nito \
+         zedx-nito.conf zedx_ar0234.nito \
          zed_sdk_install.sh zed_sdk_test.py zed_sdk_viewer.py; do
     [ -f "$ZEDX_DIR/$f" ] || { warn "缺少 $ZEDX_DIR/$f"; exit 1; }
 done
