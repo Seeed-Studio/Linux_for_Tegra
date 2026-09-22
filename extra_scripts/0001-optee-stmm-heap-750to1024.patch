@@ -1,0 +1,26 @@
+From: NVIDIA (WayneWWW, forum staff)
+Subject: [PATCH] core: arm: stmm: increase StMM heap from 750 to 1024 small pages
+
+Backport of the upstream R36 fix (verified identical in JP6.2.2
+nv-optee @ source/tegra/optee-src). Fixes: StMM (UEFI variable
+handler) heap exhaustion after ~500 reboot cycles on R35.5.0,
+leading to ASSERT [VariableStandaloneMm] and an unrecoverable EL3
+hang until reflash.
+
+Source: https://forums.developer.nvidia.com/t/orin-nx-hangs-on-optee-r35-5-0/286262/5
+Validated by reporter: 4000+ reboot cycles without recurrence.
+
+Upstream-Status: Backport (R36 carries the same 750 -> 1024 change)
+Signed-off-by: Seeed BSP maintenance
+---
+--- a/core/arch/arm/kernel/stmm_sp.c
++++ b/core/arch/arm/kernel/stmm_sp.c
+@@ -80,7 +80,7 @@
+ static const uint16_t ffa_variable_authentication = 5U;
+ 
+ static const unsigned int stmm_stack_size = 4 * SMALL_PAGE_SIZE;
+-static const unsigned int stmm_heap_size = 750 * SMALL_PAGE_SIZE;
++static const unsigned int stmm_heap_size = 1024 * SMALL_PAGE_SIZE;
+ static const unsigned int stmm_sec_buf_size = 21 * SMALL_PAGE_SIZE;
+ static const unsigned int stmm_ns_comm_buf_size = 21 * SMALL_PAGE_SIZE;
+ 

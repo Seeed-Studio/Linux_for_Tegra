@@ -1,6 +1,10 @@
 variables:
         START_TASK: ""
 
+default:
+    before_script:
+        - bash extra_scripts/verify_tos_t234_patch.sh
+
 stages:
     - xavier-nx-industrial-16g
     - xavier-nx-industrial-8g
