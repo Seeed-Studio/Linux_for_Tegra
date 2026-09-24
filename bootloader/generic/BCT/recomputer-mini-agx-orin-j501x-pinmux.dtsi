@@ -109,7 +109,7 @@
 			gen8_i2c_scl_pdd1 {
 				nvidia,pins = "gen8_i2c_scl_pdd1";
 				nvidia,function = "i2c8";
-				nvidia,pull = <TEGRA_PIN_PULL_NONE>;
+				nvidia,pull = <TEGRA_PIN_PULL_UP>;
 				nvidia,tristate = <TEGRA_PIN_DISABLE>;
 				nvidia,enable-input = <TEGRA_PIN_ENABLE>;
 				nvidia,io-high-voltage = <TEGRA_PIN_ENABLE>;
@@ -119,7 +119,7 @@
 			gen8_i2c_sda_pdd2 {
 				nvidia,pins = "gen8_i2c_sda_pdd2";
 				nvidia,function = "i2c8";
-				nvidia,pull = <TEGRA_PIN_PULL_NONE>;
+				nvidia,pull = <TEGRA_PIN_PULL_UP>;
 				nvidia,tristate = <TEGRA_PIN_DISABLE>;
 				nvidia,enable-input = <TEGRA_PIN_ENABLE>;
 				nvidia,io-high-voltage = <TEGRA_PIN_ENABLE>;
