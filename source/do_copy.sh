@@ -49,6 +49,7 @@ cp ./kernel_out/build/nvidia-public/devicetree/generic-dtbs/tegra234-p3767-camer
 cp ./kernel_out/build/nvidia-public/devicetree/generic-dtbs/tegra234-p3767-camera-p3768-imx219-imx477-quad-seeed.dtbo ../kernel/dtb/
 cp ./kernel_out/build/nvidia-public/devicetree/generic-dtbs/tegra234-p3767-camera-p3768-imx219-imx477.dtbo ../kernel/dtb/
 cp ./kernel_out/build/nvidia-public/devicetree/generic-dtbs/tegra234-p3767-camera-p3768-imx477-imx219.dtbo ../kernel/dtb/
+cp ./kernel_out/build/nvidia-public/devicetree/generic-dtbs/tegra234-p3767-camera-p3768-imx296ll-dual-seeed.dtbo ../kernel/dtb/
 cp ./kernel_out/build/nvidia-public/devicetree/generic-dtbs/tegra234-seeed-gmsl2x4-3g-overlay.dtbo ../kernel/dtb/
 cp ./kernel_out/build/nvidia-public/devicetree/generic-dtbs/tegra234-seeed-gmsl1x4-6g-overlay.dtbo ../kernel/dtb/
 cp ./kernel_out/build/nvidia-public/devicetree/generic-dtbs/tegra234-seeed-gmsl1x4-3g-overlay.dtbo ../kernel/dtb/

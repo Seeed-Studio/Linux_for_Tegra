@@ -363,6 +363,15 @@ mount_ota_work_partition()
 		ota_log "mount_rootfs_partition ${part_node} ${mount_point}"
 		if ! mount_rootfs_partition "${part_node}" "${mount_point}"; then
 			ota_log "Failed to run \"moutn_rootfs_partition ${part_node} ${mount_point}\""
+			# mount_rootfs_partition can fail before it unmounts the
+			# candidate boot partition. Leaving that partition mounted here
+			# causes the next candidate (for example NVMe) to be stacked on
+			# the same mount point. Clean up before continuing the scan.
+			if ! umount_partition "${mount_point}"; then
+				ota_log "Failed to clean up ${mount_point} after checking ${part_node}"
+				return 1
+			fi
+			rootfs_part=
 			return 1
 		fi
 	fi
