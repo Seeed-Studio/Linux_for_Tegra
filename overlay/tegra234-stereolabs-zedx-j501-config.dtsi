@@ -126,7 +126,13 @@
 
 #else
 
-#define ZEDX_OVERLAY_NAME	"Stereolabs ZED X for reComputer Mini J501X"
+/* Default (no CONFIG_ injection) build of the combined J501 overlay.
+ * The J501X Mini board now has its own dedicated overlay
+ * (tegra234-stereolabs-zedx-j501-mini-overlay.dtbo) with the 4x2
+ * topology, renumbered modules and mode0@60fps tuning; keep this
+ * fallback name neutral so jetson-io does not see two overlays with
+ * the same overlay-name. */
+#define ZEDX_OVERLAY_NAME	"Stereolabs ZED X for reComputer J501 (default)"
 
 #define CAM0_RST_L		TEGRA234_MAIN_GPIO(Q, 6)
 #define CAM0_PWDN		TEGRA234_MAIN_GPIO(H, 6)
