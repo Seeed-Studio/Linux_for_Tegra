@@ -94,7 +94,6 @@ dtbo-y += tegra234-stereolabs-zedx-j401-overlay.dtbo
 DTS_DIR := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 BOARD_CONFIG_DTS_FILES := \
 	$(DTS_DIR)/tegra234-seeed-gmsl2x4-orbbec-335lg-overlay.dts \
-	$(DTS_DIR)/tegra234-stereolabs-zedx-j501-overlay.dts \
 	$(DTS_DIR)/tegra234-stereolabs-zedx-j401-overlay.dts
 
 ifneq ($(CONFIG),)
