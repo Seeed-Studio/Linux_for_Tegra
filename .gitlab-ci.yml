@@ -130,7 +130,8 @@ stages:
   - cp kernel/dtb/tegra234-p3767-camera-p3768-imx219-imx477-quad-seeed.dtbo rootfs/boot/
   - cp kernel/dtb/tegra234-p3767-camera-p3768-imx219-imx477.dtbo rootfs/boot/
   - cp kernel/dtb/tegra234-p3767-camera-p3768-imx477-imx219.dtbo rootfs/boot/
-  - cp kernel/dtb/tegra234-stereolabs-zedx-overlay.dtbo rootfs/boot/
+  - cp kernel/dtb/tegra234-stereolabs-zedx-j501-overlay.dtbo rootfs/boot/
+  - cp kernel/dtb/tegra234-stereolabs-zedx-j501-mini-overlay.dtbo rootfs/boot/
   - cp kernel/dtb/tegra234-stereolabs-zedx-j401-overlay.dtbo rootfs/boot/
   # jetson-io needs the base dtb in /boot/dtb to merge overlays on the device;
   # only one dtb with this model may live there (robo and robo-gmsl share it).
