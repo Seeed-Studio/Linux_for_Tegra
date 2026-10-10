@@ -304,7 +304,7 @@
 		}; \
 	};
 
-#define ZEDX_SERIALIZER(SLOT, UNIT_ADDR, REG_ADDR, ZEDX_ID) \
+#define ZEDX_SERIALIZER(SLOT, UNIT_ADDR, REG_ADDR, ZEDX_ID, IMU) \
 	zedx_ser##SLOT: zedx_ser_##SLOT@UNIT_ADDR { \
 		compatible = "stereolabs,sl_max9295"; \
 		reg = <REG_ADDR>; \
@@ -313,10 +313,10 @@
 		mode = "master"; \
 		camera_model = "zedx"; \
 		camera-sensors = <&zedx_left##SLOT &zedx_right##SLOT>; \
-		imu = <&bmi088_a &bmi088_b>; \
+		imu = <&IMU &IMU>; \
 	};
 
-#define ZEDX_ONE_GS_SERIALIZER(SLOT, UNIT_ADDR, REG_ADDR, ZEDX_ID) \
+#define ZEDX_ONE_GS_SERIALIZER(SLOT, UNIT_ADDR, REG_ADDR, ZEDX_ID, IMU) \
 	zedxone_gs_ser##SLOT: zedxone_gs_ser_##SLOT@UNIT_ADDR { \
 		compatible = "stereolabs,sl_max9295"; \
 		reg = <REG_ADDR>; \
@@ -325,7 +325,7 @@
 		mode = "master"; \
 		camera_model = "zedonegs"; \
 		camera-sensors = <&zedxone_gs##SLOT>; \
-		imu = <&bmi088_a &bmi088_b>; \
+		imu = <&IMU &IMU>; \
 	};
 
 #define ZEDX_ONE_GS_VI_PORT(ID, UNIT_ADDR, REG_ID, VC_ID, VI_PORT_INDEX) \
@@ -558,6 +558,26 @@
 						gyro_matrix = [01 00 00 00 01 00 00 00 01];
 					};
 
+					/* Per-link IMU host-side aliases (GMSL 2/3), same scheme
+					 * as the J501 overlay: each serializer references its own
+					 * node twice so the first/second camera on this I2C
+					 * segment both resolve to the same, link-unique address. */
+					bmi088_e: bmi088_e@5b {
+						compatible = "bmi,bmi088";
+						reg = <0x5b>;
+						accel_i2c_addr = <0x5c>;
+						accel_matrix = [01 00 00 00 01 00 00 00 01];
+						gyro_matrix = [01 00 00 00 01 00 00 00 01];
+					};
+
+					bmi088_f: bmi088_f@6b {
+						compatible = "bmi,bmi088";
+						reg = <0x6b>;
+						accel_i2c_addr = <0x6c>;
+						accel_matrix = [01 00 00 00 01 00 00 00 01];
+						gyro_matrix = [01 00 00 00 01 00 00 00 01];
+					};
+
 					/* ---- per-link candidate sensors ----
 					 *
 					 * Output routing extends the existing J401 4x2-lane wiring:
@@ -590,14 +610,14 @@
 					ZEDX_ONE_GS_SENSOR(3, 13, 0x13, "video11", "ZEDXONE_CAM3", 7, 0, "serial_b", "6", 1, "f")
 
 					/* ---- serializer candidates: two models for every GMSL link ---- */
-					ZEDX_SERIALIZER(0, 62, 0x62, 0)
-					ZEDX_ONE_GS_SERIALIZER(0, 66, 0x66, 4)
-					ZEDX_SERIALIZER(1, 63, 0x63, 1)
-					ZEDX_ONE_GS_SERIALIZER(1, 67, 0x67, 5)
-					ZEDX_SERIALIZER(2, 64, 0x64, 2)
-					ZEDX_ONE_GS_SERIALIZER(2, 68, 0x68, 6)
-					ZEDX_SERIALIZER(3, 65, 0x65, 3)
-					ZEDX_ONE_GS_SERIALIZER(3, 69, 0x69, 7)
+					ZEDX_SERIALIZER(0, 62, 0x62, 0, bmi088_a)
+					ZEDX_ONE_GS_SERIALIZER(0, 66, 0x66, 4, bmi088_a)
+					ZEDX_SERIALIZER(1, 63, 0x63, 1, bmi088_b)
+					ZEDX_ONE_GS_SERIALIZER(1, 67, 0x67, 5, bmi088_b)
+					ZEDX_SERIALIZER(2, 64, 0x64, 2, bmi088_e)
+					ZEDX_ONE_GS_SERIALIZER(2, 6a, 0x6a, 6, bmi088_e)
+					ZEDX_SERIALIZER(3, 65, 0x65, 3, bmi088_f)
+					ZEDX_ONE_GS_SERIALIZER(3, 6d, 0x6d, 7, bmi088_f)
 				};
 			};
 		};
