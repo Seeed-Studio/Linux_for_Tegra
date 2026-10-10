@@ -1,6 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0
 # Stereolabs ZED X / ZED X One GS GMSL camera drivers.
-# The BMI088 IMU driver is provided by drivers/bmi088/ (IIO variant).
 # Built as part of nvidia-oot; tegra-camera symbol dependencies are resolved
 # within this same tree, so no KBUILD_EXTRA_SYMBOLS is needed.
 

@@ -1075,18 +1075,23 @@ static int sl_max96712_pipes_setup(struct max96712 *priv, struct sensor *sp,
     u8 cam_pipping = cam_pipes[model];
 	s8 cam_id = -1;
 
-    //first camera of one i2c use X Y pipes 
-    //second cam use Z U pipes
-    //uses i2c_bus as conflicting values because is_second_cam used for IMU and pipping
-    //comes from limitation from max9296
-    for(i=0; i < priv->n_cam; i++)
-    {
-        if(sp->i2c_bus == priv->detected_sensors[i].i2c_bus)
-        {
-            sp->is_second_cam_from_i2c = true;
-            cam_pipping = cam_pipping<<2;
-        }
-    }
+	bool second_cam_on_i2c = false;
+
+	/* A stereo serializer consumes the first X/Y pipe pair.  Any later
+	 * camera reached through the same deserializer I2C segment must use the
+	 * alternate Z/U pair during probe/address-aliasing.  Links are configured
+	 * one at a time, so cap the shift at one alternate pair even when three
+	 * or four direct-attached GMSL links share the same host I2C bus. */
+	for(i=0; i < priv->n_cam; i++)
+	{
+		if(sp->i2c_bus == priv->detected_sensors[i].i2c_bus)
+		{
+			sp->is_second_cam_from_i2c = true;
+			second_cam_on_i2c = true;
+		}
+	}
+	if (second_cam_on_i2c)
+		cam_pipping = cam_pipping<<2;
             
 
     dev_dbg(&client->dev, "%s: n_cam = %d ->  cam_pipping = 0x%x\n",
