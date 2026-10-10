@@ -1,0 +1,2 @@
+# BMI088 SPSC devices (ZED X IMU access)
+KERNEL=="spsc_bmi*", MODE="0666"

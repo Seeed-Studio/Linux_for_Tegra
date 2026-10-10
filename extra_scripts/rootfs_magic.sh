@@ -6,6 +6,8 @@ echo 'Acquire::http::Proxy "http://192.168.1.77:3142";' >> /etc/apt/apt.conf
 apt-get update
 apt install -y nvidia-jetpack
 apt install -y pulseaudio-module-bluetooth
+# ZED SDK 安装脚本需要 pip + libturbojpeg (pyzed / pip opencv 依赖), 同 R36.4.4 侧 3c4c255
+apt install -y python3-pip libturbojpeg
 systemctl disable nvgetty.service
 apt-get clean
 rm /etc/apt/apt.conf

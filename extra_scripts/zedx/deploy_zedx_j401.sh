@@ -8,8 +8,10 @@
 # Deploys (from source/kernel_out build outputs and extra_scripts/zedx):
 #   - kernel/dtb/tegra234-stereolabs-zedx-j401-overlay.dtbo
 #   - rootfs/boot/tegra234-stereolabs-zedx-j401-overlay.dtbo
-#   - rootfs .ko: sl_zedx / sl_max96712 / sl_max9295 / bmi088 (IIO) /
-#     capture-ivc / nvhost-vi5   (updates/ tree)
+#   - rootfs .ko: sl_zedx / sl_max96712 / sl_max9295 / bmi088 (SPSC) +
+#     bmi_spsc / capture-ivc / nvhost-vi5   (updates/ tree)
+#   - ZED X userspace: ZEDX_Driver/ZEDX_Daemon/IMU_Daemon + services +
+#     udev rule + argus timeout drop-in (same set as R36.4.4/J501)
 #   - rootfs/usr/lib/aarch64-linux-gnu/{tegra,nvidia}/libnvisppg.so
 #     (Stereolabs R36.4.3 ISP library fix, originals kept as .nv-bak)
 #   - rootfs/var/nvidia/nvcam/settings/camera_overrides.isp
@@ -57,6 +59,8 @@ for m in \
 done
 install -D -m 644 "$KOUT/drivers/bmi088/bmi088.ko" \
 	"$MODS/drivers/bmi088/bmi088.ko"
+install -D -m 644 "$KOUT/drivers/bmi088/bmi_spsc.ko" \
+	"$MODS/drivers/bmi088/bmi_spsc.ko"
 install -m 644 "$KOUT/drivers/platform/tegra/rtcpu/capture-ivc.ko" \
 	"$MODS/drivers/platform/tegra/rtcpu/capture-ivc.ko"
 install -m 644 "$KOUT/drivers/video/tegra/host/vi/nvhost-vi5.ko" \
@@ -75,6 +79,19 @@ done
 mkdir -p rootfs/var/nvidia/nvcam/settings
 install -m 644 extra_scripts/zedx/camera_overrides.isp \
 	rootfs/var/nvidia/nvcam/settings/camera_overrides.isp
+
+# --- ZED X userspace support (same set as R36.4.4/J501) ---
+install -m 0755 extra_scripts/zedx/ZEDX_Driver extra_scripts/zedx/ZEDX_Daemon \
+	extra_scripts/zedx/IMU_Daemon rootfs/usr/sbin/
+install -m 0644 extra_scripts/zedx/driver_zed_loader.service \
+	extra_scripts/zedx/zed_x_daemon.service extra_scripts/zedx/IMU_Daemon.service \
+	extra_scripts/zedx/bmi088-rebind.service rootfs/etc/systemd/system/
+install -m 0644 extra_scripts/zedx/99-bmi-spsc.rules rootfs/etc/udev/rules.d/
+mkdir -p rootfs/etc/systemd/system/nvargus-daemon.service.d
+install -m 0644 extra_scripts/zedx/zedx-argus.conf \
+	rootfs/etc/systemd/system/nvargus-daemon.service.d/zedx-argus.conf
+systemctl --root=rootfs enable driver_zed_loader.service zed_x_daemon.service \
+	IMU_Daemon.service bmi088-rebind.service
 
 # --- depmod ---
 depmod -b rootfs "$KVER"
