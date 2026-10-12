@@ -36,13 +36,16 @@ fi
 install -m 644 "$DTBO" rootfs/boot/tegra234-stereolabs-zedx-j401-overlay.dtbo
 
 # --- base dtb for jetson-io (must be the only dtb with this model) ---
+# Install with the stock "kernel_" prefix: the flash flow also creates
+# kernel_<DTB_FILE> in /boot/dtb, and a plain-named copy would collide on
+# the model string and crash jetson-io ("Multiple DTBs found").
 # Adjust the SKU for your module: 0000=Orin Nano 8G, 0001=NX 8G,
-# 0003=NX 16G, 0004=NX 8G (new batch)
+# 0003=NX 16G, 0004=Orin Nano 4G
 BOARDSKU=${BOARDSKU:-0000}
 BASE_DTB="kernel/dtb/tegra234-j401-p3768-0000+p3767-${BOARDSKU}-recomputer-robo.dtb"
 if [ -f "$BASE_DTB" ]; then
 	install -D -m 644 "$BASE_DTB" \
-		"rootfs/boot/dtb/$(basename "$BASE_DTB")"
+		"rootfs/boot/dtb/kernel_$(basename "$BASE_DTB")"
 else
 	echo "WARN: $BASE_DTB not found; jetson-io will not find a base dtb." >&2
 fi
