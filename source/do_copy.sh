@@ -34,6 +34,10 @@ cp ./kernel_out/build/nvidia-public/devicetree/generic-dtbs/tegra234-j40mini-p37
 cp ./kernel_out/build/nvidia-public/devicetree/generic-dtbs/tegra234-j40mini-p3768-0000+p3767-0001-recomputer.dtb ../kernel/dtb/
 cp ./kernel_out/build/nvidia-public/devicetree/generic-dtbs/tegra234-j40mini-p3768-0000+p3767-0003-recomputer.dtb ../kernel/dtb/
 cp ./kernel_out/build/nvidia-public/devicetree/generic-dtbs/tegra234-j40mini-p3768-0000+p3767-0004-recomputer.dtb ../kernel/dtb/
+cp ./kernel_out/build/nvidia-public/devicetree/generic-dtbs/tegra234-j40mini-v2-p3768-0000+p3767-0000-recomputer.dtb ../kernel/dtb/
+cp ./kernel_out/build/nvidia-public/devicetree/generic-dtbs/tegra234-j40mini-v2-p3768-0000+p3767-0001-recomputer.dtb ../kernel/dtb/
+cp ./kernel_out/build/nvidia-public/devicetree/generic-dtbs/tegra234-j40mini-v2-p3768-0000+p3767-0003-recomputer.dtb ../kernel/dtb/
+cp ./kernel_out/build/nvidia-public/devicetree/generic-dtbs/tegra234-j40mini-v2-p3768-0000+p3767-0004-recomputer.dtb ../kernel/dtb/
 cp ./kernel_out/build/nvidia-public/devicetree/generic-dtbs/tegra234-j401-p3768-0000+p3767-0000-recomputer-super.dtb ../kernel/dtb/
 cp ./kernel_out/build/nvidia-public/devicetree/generic-dtbs/tegra234-j401-p3768-0000+p3767-0001-recomputer-super.dtb ../kernel/dtb/
 cp ./kernel_out/build/nvidia-public/devicetree/generic-dtbs/tegra234-j401-p3768-0000+p3767-0003-recomputer-super.dtb ../kernel/dtb/

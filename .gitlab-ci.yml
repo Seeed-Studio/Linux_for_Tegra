@@ -43,6 +43,10 @@ stages:
   - recomputer-mini-orin-nx-16g-j40
   - recomputer-mini-orin-nano-4g-j40
   - recomputer-mini-orin-nano-8g-j40
+  - recomputer-mini-orin-nx-8g-j40-v2
+  - recomputer-mini-orin-nx-16g-j40-v2
+  - recomputer-mini-orin-nano-4g-j40-v2
+  - recomputer-mini-orin-nano-8g-j40-v2
   - recomputer-super-orin-nx-8g-j401
   - recomputer-super-orin-nx-16g-j401
   - recomputer-super-orin-nano-4g-j401
@@ -971,6 +975,107 @@ build-recomputer-mini-orin-nx-8g-j40:
     - x86-shell
   variables:
     CONFIG: "recomputer-orin-j40mini"
+    BOARDID: "3767"
+    BOARDSKU: "0001"
+    FAB: "300"
+    BOARDREV: "M.3"
+    CHIP_SKU: "00:00:00:D4"
+
+  script:
+    - echo "Building for $CONFIG"
+    - *build_image_script
+
+
+build-recomputer-mini-orin-nano-4g-j40-v2:
+  stage: recomputer-mini-orin-nano-4g-j40-v2 
+  rules:
+    - if: '$CI_COMMIT_TAG' 
+      when: on_success
+    - if: '$START_TASK == "recomputer-mini-orin"'
+      when: on_success
+    - if: '$START_TASK == "recomputer-mini-orin-nano"'
+      when: on_success
+    - if: '$START_TASK == $CI_JOB_STAGE'
+      when: on_success
+  tags:
+    - x86-shell
+  variables:
+    CONFIG: "recomputer-orin-j40mini-v2"
+    BOARDID: "3767"
+    BOARDSKU: "0004"
+    FAB: "300"
+    BOARDREV: "N.2"
+    CHIP_SKU: "00:00:00:D6"
+
+  script:
+    - echo "Building for $CONFIG"
+    - *build_image_script
+
+build-recomputer-mini-orin-nano-8g-j40-v2:
+  stage: recomputer-mini-orin-nano-8g-j40-v2
+  rules:
+    - if: '$CI_COMMIT_TAG' 
+      when: on_success
+    - if: '$START_TASK == "recomputer-mini-orin"'
+      when: on_success
+    - if: '$START_TASK == "recomputer-mini-orin-nano"'
+      when: on_success
+    - if: '$START_TASK == $CI_JOB_STAGE'
+      when: on_success
+  tags:
+    - x86-shell
+  variables:
+    CONFIG: "recomputer-orin-j40mini-v2"
+    BOARDID: "3767"
+    BOARDSKU: "0003"
+    FAB: "300"
+    BOARDREV: "N.2"
+    CHIP_SKU: "00:00:00:D6"
+
+  script:
+    - echo "Building for $CONFIG"
+    - *build_image_script
+
+build-recomputer-mini-orin-nx-16g-j40-v2:
+  stage: recomputer-mini-orin-nx-16g-j40-v2
+  rules:
+    - if: '$CI_COMMIT_TAG' 
+      when: on_success
+    - if: '$START_TASK == "recomputer-mini-orin"'
+      when: on_success
+    - if: '$START_TASK == "recomputer-mini-orin-nx"'
+      when: on_success
+    - if: '$START_TASK == $CI_JOB_STAGE'
+      when: on_success
+  tags:
+    - x86-shell
+  variables:
+    CONFIG: "recomputer-orin-j40mini-v2"
+    BOARDID: "3767"
+    BOARDSKU: "0000"
+    FAB: "300"
+    BOARDREV: "G.3"
+    CHIP_SKU: "00:00:00:D3"
+
+  script:
+    - echo "Building for $CONFIG"
+    - *build_image_script
+
+build-recomputer-mini-orin-nx-8g-j40-v2:
+  stage: recomputer-mini-orin-nx-8g-j40-v2
+  rules:
+    - if: '$CI_COMMIT_TAG' 
+      when: on_success
+    - if: '$START_TASK == "recomputer-mini-orin"'
+      when: on_success
+    - if: '$START_TASK == "recomputer-mini-orin-nx"'
+      when: on_success
+    - if: '$START_TASK == $CI_JOB_STAGE'
+      when: on_success
+  tags:
+    - x86-shell
+  variables:
+    CONFIG: "recomputer-orin-j40mini-v2"
     BOARDID: "3767"
     BOARDSKU: "0001"
     FAB: "300"
