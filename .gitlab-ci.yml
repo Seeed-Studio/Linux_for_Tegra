@@ -173,12 +173,8 @@ stages:
       cp ../kernel/dtb/tegra234-p3767-camera-p3768-imx219-imx477.dtbo ../rootfs/boot/;
       cp ../kernel/dtb/tegra234-p3767-camera-p3768-imx477-imx219.dtbo ../rootfs/boot/;
       cp ../kernel/dtb/tegra234-p3767-camera-p3768-imx296ll-dual-seeed.dtbo ../rootfs/boot/;
-      # ZED X J501: robo and mini overlays are mutually exclusive per CONFIG
-      if [[ "$CONFIG" == *"robo"* ]]; then
-        cp ../kernel/dtb/tegra234-stereolabs-zedx-j501-overlay.dtbo ../rootfs/boot/;
-      elif [[ "$CONFIG" == *"mini"* ]]; then
-        cp ../kernel/dtb/tegra234-stereolabs-zedx-j501-mini-overlay.dtbo ../rootfs/boot/;
-      fi
+      cp ../kernel/dtb/tegra234-stereolabs-zedx-j501-overlay.dtbo ../rootfs/boot/;
+      cp ../kernel/dtb/tegra234-stereolabs-zedx-j501-mini-overlay.dtbo ../rootfs/boot/;
       cp ../kernel/dtb/tegra234-stereolabs-zedx-j401-overlay.dtbo ../rootfs/boot/;
     fi
   # deploy new kernel drviers
@@ -354,12 +350,8 @@ stages:
       cp ../kernel/dtb/tegra234-p3767-camera-p3768-imx219-imx477.dtbo ../rootfs/boot/;
       cp ../kernel/dtb/tegra234-p3767-camera-p3768-imx477-imx219.dtbo ../rootfs/boot/;
       cp ../kernel/dtb/tegra234-p3767-camera-p3768-imx296ll-dual-seeed.dtbo ../rootfs/boot/;
-      # ZED X J501: robo and mini overlays are mutually exclusive per CONFIG
-      if [[ "$CONFIG" == *"robo"* ]]; then
-        cp ../kernel/dtb/tegra234-stereolabs-zedx-j501-overlay.dtbo ../rootfs/boot/;
-      elif [[ "$CONFIG" == *"mini"* ]]; then
-        cp ../kernel/dtb/tegra234-stereolabs-zedx-j501-mini-overlay.dtbo ../rootfs/boot/;
-      fi
+      cp ../kernel/dtb/tegra234-stereolabs-zedx-j501-overlay.dtbo ../rootfs/boot/;
+      cp ../kernel/dtb/tegra234-stereolabs-zedx-j501-mini-overlay.dtbo ../rootfs/boot/;
       cp ../kernel/dtb/tegra234-stereolabs-zedx-j401-overlay.dtbo ../rootfs/boot/;
     fi
   # deploy new kernel drviers
