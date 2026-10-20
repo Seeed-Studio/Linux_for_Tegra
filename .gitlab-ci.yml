@@ -117,10 +117,19 @@ stages:
       ./apply_binaries.sh
     fi
   # Install the ZED X Argus NITO into the generated rootfs.
+  # T264 (Thor J6014/J6015): use NVIDIA's stock AR0234 NITO because the
+  # Stereolabs zedx_ar0234.nito is rejected by the R39.2 ISP7 program
+  # generator (areal_processor7 BadParameter). T234 keeps the ZED NITO.
   - mkdir -p rootfs/var/nvidia/nvcam/settings
   - cp extra_scripts/zedx/zedx_ar0234.nito rootfs/var/nvidia/nvcam/settings/zedx_ar0234.nito
   - mkdir -p rootfs/etc/systemd/system/nvargus-daemon.service.d
-  - cp extra_scripts/zedx/zedx-nito.conf rootfs/etc/systemd/system/nvargus-daemon.service.d/zedx-nito.conf
+  - >
+    if [ "$SOC" == "t264" ]; then
+      test -f rootfs/var/nvidia/nvcam/settings/ar0234.nito || { echo "Error: stock ar0234.nito missing in T264 rootfs"; exit 1; };
+      cp extra_scripts/zedx/zedx-nito-t264.conf rootfs/etc/systemd/system/nvargus-daemon.service.d/zedx-nito.conf;
+    else
+      cp extra_scripts/zedx/zedx-nito.conf rootfs/etc/systemd/system/nvargus-daemon.service.d/zedx-nito.conf;
+    fi
   # ZED X userspace support: daemons, services, udev rule, IMU boot fix.
   - install -m 0755 extra_scripts/zedx/ZEDX_Driver extra_scripts/zedx/ZEDX_Daemon extra_scripts/zedx/IMU_Daemon rootfs/usr/sbin/
   - cp extra_scripts/zedx/driver_zed_loader.service extra_scripts/zedx/zed_x_daemon.service extra_scripts/zedx/IMU_Daemon.service extra_scripts/zedx/bmi088-rebind.service rootfs/etc/systemd/system/
@@ -163,8 +172,12 @@ stages:
       cp ../kernel/dtb/tegra234-p3767-camera-p3768-imx219-imx477.dtbo ../rootfs/boot/;
       cp ../kernel/dtb/tegra234-p3767-camera-p3768-imx477-imx219.dtbo ../rootfs/boot/;
       cp ../kernel/dtb/tegra234-p3767-camera-p3768-imx296ll-dual-seeed.dtbo ../rootfs/boot/;
-      cp ../kernel/dtb/tegra234-stereolabs-zedx-j501-mini-overlay.dtbo ../rootfs/boot/;
-      cp ../kernel/dtb/tegra234-stereolabs-zedx-j501-overlay.dtbo ../rootfs/boot/;
+      # ZED X J501: robo and mini overlays are mutually exclusive per CONFIG
+      if [[ "$CONFIG" == *"robo"* ]]; then
+        cp ../kernel/dtb/tegra234-stereolabs-zedx-j501-overlay.dtbo ../rootfs/boot/;
+      elif [[ "$CONFIG" == *"mini"* ]]; then
+        cp ../kernel/dtb/tegra234-stereolabs-zedx-j501-mini-overlay.dtbo ../rootfs/boot/;
+      fi
       cp ../kernel/dtb/tegra234-stereolabs-zedx-j401-overlay.dtbo ../rootfs/boot/;
     fi
   # deploy new kernel drviers
@@ -289,10 +302,19 @@ stages:
       ./apply_binaries.sh
     fi
   # Install the ZED X Argus NITO into the generated rootfs.
+  # T264 (Thor J6014/J6015): use NVIDIA's stock AR0234 NITO because the
+  # Stereolabs zedx_ar0234.nito is rejected by the R39.2 ISP7 program
+  # generator (areal_processor7 BadParameter). T234 keeps the ZED NITO.
   - mkdir -p rootfs/var/nvidia/nvcam/settings
   - cp extra_scripts/zedx/zedx_ar0234.nito rootfs/var/nvidia/nvcam/settings/zedx_ar0234.nito
   - mkdir -p rootfs/etc/systemd/system/nvargus-daemon.service.d
-  - cp extra_scripts/zedx/zedx-nito.conf rootfs/etc/systemd/system/nvargus-daemon.service.d/zedx-nito.conf
+  - >
+    if [ "$SOC" == "t264" ]; then
+      test -f rootfs/var/nvidia/nvcam/settings/ar0234.nito || { echo "Error: stock ar0234.nito missing in T264 rootfs"; exit 1; };
+      cp extra_scripts/zedx/zedx-nito-t264.conf rootfs/etc/systemd/system/nvargus-daemon.service.d/zedx-nito.conf;
+    else
+      cp extra_scripts/zedx/zedx-nito.conf rootfs/etc/systemd/system/nvargus-daemon.service.d/zedx-nito.conf;
+    fi
   # record the OTA payload name and commit info of seeed to target rootfs.
   - echo "# Seeed OTA Name ota_$CONFIG-$OTA_BASE_VER-to-$JETSONVER-$DATE_STR.tar.gz" >> ./rootfs/etc/nv_tegra_release
   - echo "# branch $CI_COMMIT_REF_NAME" >> ./rootfs/etc/nv_tegra_release
