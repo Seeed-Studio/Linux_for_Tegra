@@ -16,9 +16,6 @@
 #include <media/gmsl-link.h>
 #include <media/obc_g300_priv.h>
 
-int max9296a_write_reg_with_addr(struct device *dev, u8 i2c_addr, u16 addr, u8 val);
-int max9296a_write_tab_with_addr(struct device *dev, u8 i2c_addr, struct max_reg_pair tab[], u16 size);
-int max9296a_read_reg_with_addr(struct device *dev, u8 i2c_addr, u16 addr, u8 *val);
 
 int max9296a_write_seri_reg(struct device *dev, u8 link_id, u16 addr, u8 val);
 int max9296a_write_seri_tab(struct device *dev, u8 link_id, struct max_reg_pair buf[], u16 size);
@@ -28,8 +25,8 @@ int max9296a_read_sensor(struct device *dev, u8 link_id, void *data, u16 length)
 
 
 int max9296a_init_settings(struct device *dev);
-int max9296a_reset_dev(struct device *dev);
-int max9296a_set_pipe(struct device *dev, u8 link_id, u8 pipe_id, u8 data_type1, u8 data_type2, u8 srcvc_id, u8 dstvc_id);
+int max9296a_reset_dev(struct device *dev, u8 link_id);
+int max9296a_set_pipe(struct device *dev, u8 link_id, u8 pipe_id, u8 data_type1_src, u8 data_type1_dst, u8 data_type2, u8 srcvc_id, u8 dstvc_id);
 
 int max9296a_link_pipe_bind(struct device *dev, u8 link_id, u8 pipe_id, u8 seri_pipe_id);
 
@@ -47,7 +44,8 @@ void max9296a_set_link_init_flag(struct device *dev, u8 link);
 int max9296a_init_tx_gpio(struct device *dev);
 
 int max9296a_reset_oneshot(struct device *dev);
+int max9296a_get_gmsl_status(struct device *dev,orb_cam_type_e cam_type, u8 link_id, u8 pipe_id, __u64 *status);
 
 /** @} */
 
-#endif  /* __max9296a_H__ */
+#endif  /* __OBC_MAX9296_H__ */

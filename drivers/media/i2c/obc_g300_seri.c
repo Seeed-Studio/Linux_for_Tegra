@@ -1,5 +1,5 @@
 /*
- * orb.c - Orbbec G3XX camera driver
+ * obc_g300_seri.c - Orbbec G300 camera serializer driver
  *
  * Copyright (c) 2023-2025, ORBBEC CORPORATION.  All rights reserved.
  *
@@ -43,39 +43,17 @@
 #define ORBBEC_POWER_GPIOB_ADDR     0x2D7
 
 //-------------------------------------------------------------------------------------------
-static int max9295d_set_registers(struct orb *state, struct max_reg_pair *map, u16 count)
+static int max9295d_set_registers(struct orb *state, u8 link_id, struct max_reg_pair *map, u16 count)
 {
-    return state->deser_ops->write_seri_tab(state->dser_dev, state->dser_link, map, count);
+    return state->deser_ops->write_seri_tab(state->dser_dev, link_id, map, count);
 }
 
-static int max9295d_write_reg(struct orb *state, u16 addr, u8 val)
+static int max9295d_write_reg(struct orb *state, u8 link_id, u16 addr, u8 val)
 {
-    return state->deser_ops->write_seri_reg(state->dser_dev, state->dser_link, addr, val);
+    return state->deser_ops->write_seri_reg(state->dser_dev, link_id, addr, val);
 }
 
-#if 1
-// static u8 max9295_pipes_en = 0;
-
-int max9295d_pipe_en(struct orb *state, u8 pipe_id, u8 en)
-{
-#if 0
-    if((max9295_pipes_en & (1<<pipe_id)) && en)
-        return 0;
-    if(!(max9295_pipes_en & (1<<pipe_id)) && !en)
-        return 0;
-    if(en)
-        max9295_pipes_en |= (1<<pipe_id);
-    else
-        max9295_pipes_en &= ~(1<<pipe_id);
-    return max9295d_write_reg(state, MAX9295D_PIPE_EN_ADDR, (max9295_pipes_en<<4));
-#else
-    // max9295d_write_reg(state, 0x10, 0x21);
-    return 0;
-#endif
-}
-#endif
-
-int max9295d_set_pipe(struct orb *state, u8 pipe_id, u8 data_type1, u8 data_type2, u8 src_vc_id)
+int max9295d_set_pipe(struct orb *state, u8 link_id, u8 pipe_id, u8 data_type1, u8 data_type2, u8 src_vc_id)
 {
     int err = 0;
     static u8 pipe_x_val = 0x0;
@@ -102,7 +80,7 @@ int max9295d_set_pipe(struct orb *state, u8 pipe_id, u8 data_type1, u8 data_type
         map_bpp8dbl[0].val &= ~(1 << pipe_id);
     }
 
-    err |= max9295d_set_registers(state, map_bpp8dbl, ARRAY_SIZE(map_bpp8dbl));
+    err |= max9295d_set_registers(state, link_id, map_bpp8dbl, ARRAY_SIZE(map_bpp8dbl));
 
     map_pipe_control[0].addr += 0x2 * pipe_id;
     map_pipe_control[1].addr += 0x2 * pipe_id;
@@ -118,25 +96,47 @@ int max9295d_set_pipe(struct orb *state, u8 pipe_id, u8 data_type1, u8 data_type
     map_pipe_control[4].val = (data_type1 == GMSL_CSI_DT_RGB_888) ? 0x18 : 0x30;
     map_pipe_control[5].val = 0x0E;
 
-    err |= max9295d_set_registers(state, map_pipe_control, ARRAY_SIZE(map_pipe_control));
+    err |= max9295d_set_registers(state, link_id, map_pipe_control, ARRAY_SIZE(map_pipe_control));
 
-    if (pipe_id == 0)
-        pipe_x_val = map_pipe_control[1].val;
+    pipe_x_val = map_pipe_control[1].val;
 
     map_multi_pipe_en[0].val = 0x80 | pipe_x_val;
-    err |= max9295d_set_registers(state, map_multi_pipe_en, ARRAY_SIZE(map_multi_pipe_en));
+    err |= max9295d_set_registers(state, link_id, map_multi_pipe_en, ARRAY_SIZE(map_multi_pipe_en));
 
-    dev_dbg(state->dser_dev, "%s: done, err=%d\n", __func__, err);
+    dev_dbg(state->dser_dev, "%s: link %d done, err=%d\n", __func__, link_id, err);
 
     return err;
 }
 
 int max9295d_release_pipe(struct orb *state, u8 pipe_id)
 {
-    return 0; //max9295d_pipe_en(state, pipe_id, 0);
+    return 0;
 }
 
-int max9295d_init_settings(struct orb *state)
+int max9295d_set_pipe_from(struct orb *state, u8 link_id, u8 port_a_select, u8 port_b_select)
+{
+    int err = 0;
+
+    struct max_reg_pair link_map_pipe_opt[] = {
+        // Enable line info, Enable CSI Port A&B, Pipeline X&Z&U -> Port A ，Y -> Port B (Gemini 335LG  LINKA/C default)
+        {MAX9295D_CSI_PORT_SEL_ADDR, 0x72}, //0x308
+        // Pipeline X&Z&U from Port A ，Y from Port B (Gemini 335LG  LINKA/C default)
+        {MAX9295D_START_PIPE_ADDR, 0x2D}, //0x311
+    };
+
+    link_map_pipe_opt[0].val = 0x70 | port_b_select;
+    link_map_pipe_opt[1].val = (port_b_select << 4) | port_a_select;
+
+
+    dev_info(state->dser_dev, "%s: start, dser_port=%d\n", __func__, link_id);
+
+    err |= max9295d_set_registers(state, link_id, link_map_pipe_opt, ARRAY_SIZE(link_map_pipe_opt));
+
+
+    return err;
+}
+
+int max9295d_init_settings(struct orb *state, u8 link_id)
 {
     int err = 0;
     int i;
@@ -149,10 +149,6 @@ int max9295d_init_settings(struct orb *state)
         {MAX9295D_MIPI_RX0_ADDR, 0x06}, //0x330
         // 0x11->2 lanes, 0x33->4 lanes
         {MAX9295D_MIPI_RX1_ADDR, 0x11}, //0x331
-        // Enable line info, Enable CSI Port A&B, Pipeline X&Z&U -> Port A ，Y -> Port B
-        {MAX9295D_CSI_PORT_SEL_ADDR, 0x72}, //0x308
-        // Pipeline X&Z&U from Port A ，Y from Port B
-        {MAX9295D_START_PIPE_ADDR, 0x2D}, //0x311
     };
     struct max_reg_pair gpio_cfg[] = {
         {0x0005, 0x00}, // Enables LOCK output[7]: 0->disabled, 1->enabled; Enables ERRB output[7]: 0->disabled, 1->enabled;PU_LF1[1]: 0->: Line-fault Monitor 1 disabled, 1->enabled ;PU_LF1[0]
@@ -168,7 +164,7 @@ int max9295d_init_settings(struct orb *state)
 
         // map_uart_tx, #MFP11, RX 
         {0x02DF, 0x84}, // RES_CFG[7]: 0->40K, 1->1M; GPIO_RX_EN[2]; GPIO_TX_EN[1], GPIO_OUT[4]; GPIO_IN[3]，GPIO_OUT_DIS[0]:Disables GPIO output driver 0->enale,1->disable;
-        {0x02E0, 0xA0}, // PULL_UPDN_SEL[7:6]: 0->no pullup, 1->Pullup, 2->Pulldown; OUT_TYPE[5]: 1->Push-pull, 0->Open-drain; GPIO_TX_ID[4:0]
+        {0x02E0, 0x60}, // PULL_UPDN_SEL[7:6]: 0->no pullup, 1->Pullup, 2->Pulldown; OUT_TYPE[5]: 1->Push-pull, 0->Open-drain; GPIO_TX_ID[4:0]
         {0x02E1, 0x1B},
 
         // map_uart_rx, #MFP12, TX 
@@ -181,10 +177,25 @@ int max9295d_init_settings(struct orb *state)
         {0x02D4, 0xA0}, // PULL_UPDN_SEL[7:6]: 0->7no pullup, 1->Pullup, 2->Pulldown; OUT_TYPE[5]: 1->Push-pull, 0->Open-drain; GPIO_TX_ID[4:0]
         {0x02D5, 0x1D}, // GPIO_RX_ID[4:0]
 
-        /* map_wake, MFP3, wake, RX */
-        {0x02C7, 0x84}, // RES_CFG[7]: 0->40K, 1->1M; GPIO_RX_EN[2]; GPIO_TX_EN[1], GPIO_OUT[4]; GPIO_IN[3]，GPIO_OUT_DIS[0]:Disables GPIO output driver 0->enale,1->disable; 
+        /* map_wake, MFP3, wake, output low */ 
+        {0x02C7, 0x80}, // RES_CFG[7]: 0->40K, 1->1M; GPIO_RX_EN[2]; GPIO_TX_EN[1], GPIO_OUT[4]; GPIO_IN[3]，GPIO_OUT_DIS[0]:Disables GPIO output driver 0->enale,1->disable; 
         {0x02C8, 0xA0}, // PULL_UPDN_SEL[7:6]: 0->no pullup, 1->Pullup, 2->Pulldown; OUT_TYPE[5]: 1->Push-pull, 0->Open-drain; GPIO_TX_ID[4:0]
-        {0x02C9, 0x1E}, // GPIO_RX_ID[4:0]
+
+        /* map_spi_clk, MFP0, spi_clk, output low */ 
+        {0x02BE, 0x80}, // RES_CFG[7]: 0->40K, 1->1M; GPIO_RX_EN[2]; GPIO_TX_EN[1], GPIO_OUT[4]; GPIO_IN[3]，GPIO_OUT_DIS[0]:Disables GPIO output driver 0->enale,1->disable; 
+        {0x02BF, 0xA0}, // PULL_UPDN_SEL[7:6]: 0->no pullup, 1->Pullup, 2->Pulldown; OUT_TYPE[5]: 1->Push-pull, 0->Open-drain; GPIO_TX_ID[4:0]
+
+        /* map_spi_mosi, MFP1, spi_mosi, output low */ 
+        {0x02C1, 0x80}, // RES_CFG[7]: 0->40K, 1->1M; GPIO_RX_EN[2]; GPIO_TX_EN[1], GPIO_OUT[4]; GPIO_IN[3]，GPIO_OUT_DIS[0]:Disables GPIO output driver 0->enale,1->disable; 
+        {0x02C2, 0xA0}, // PULL_UPDN_SEL[7:6]: 0->no pullup, 1->Pullup, 2->Pulldown; OUT_TYPE[5]: 1->Push-pull, 0->Open-drain; GPIO_TX_ID[4:0]
+
+        /* map_spi_miso, MFP2, spi_miso, output low */ 
+        {0x02C4, 0x80}, // RES_CFG[7]: 0->40K, 1->1M; GPIO_RX_EN[2]; GPIO_TX_EN[1], GPIO_OUT[4]; GPIO_IN[3]，GPIO_OUT_DIS[0]:Disables GPIO output driver 0->enale,1->disable; 
+        {0x02C5, 0xA0}, // PULL_UPDN_SEL[7:6]: 0->no pullup, 1->Pullup, 2->Pulldown; OUT_TYPE[5]: 1->Push-pull, 0->Open-drain; GPIO_TX_ID[4:0]
+
+        /* map_spi_cs, MFP10, spi_cs, output low */ 
+        {0x02DC, 0x80}, // RES_CFG[7]: 0->40K, 1->1M; GPIO_RX_EN[2]; GPIO_TX_EN[1], GPIO_OUT[4]; GPIO_IN[3]，GPIO_OUT_DIS[0]:Disables GPIO output driver 0->enale,1->disable; 
+        {0x02DD, 0xA0}, // PULL_UPDN_SEL[7:6]: 0->no pullup, 1->Pullup, 2->Pulldown; OUT_TYPE[5]: 1->Push-pull, 0->Open-drain; GPIO_TX_ID[4:0]
     };
 #if 1
     u8 link_pipe_datatype[] = {
@@ -197,52 +208,48 @@ int max9295d_init_settings(struct orb *state)
     };
 #endif
 
-    if (state->dser_link&1) {
-        link_map_pipe_opt[3].val = 0x78; // Enable line info, Enable CSI Port A&B, Pipeline X&Y&Z -> Port A ，U -> Port B
-        link_map_pipe_opt[4].val = 0x87; // Pipeline X&Y&Z from Port A ，U from Port B
+    if (link_id & 1) {
+        // LINK B/D: Pipeline X&Y&U from Port A ，Z from Port B
+        max9295d_set_pipe_from(state, link_id, SERIALIZER_PIPE_X_SELECT | SERIALIZER_PIPE_Y_SELECT | SERIALIZER_PIPE_U_SELECT, SERIALIZER_PIPE_Z_SELECT);
+    }
+    else {
+        // LINK A/C: Pipeline X&Z&U from Port A ，Y from Port B
+        max9295d_set_pipe_from(state, link_id, SERIALIZER_PIPE_X_SELECT | SERIALIZER_PIPE_Z_SELECT | SERIALIZER_PIPE_U_SELECT, SERIALIZER_PIPE_Y_SELECT);
     }
 
-    dev_info(state->dser_dev, "%s: start, dser_port=%d\n", __func__, state->dser_link);
+    dev_info(state->dser_dev, "%s: start, dser_port=%d\n", __func__, link_id);
 
-    //mutex_lock(&priv->lock);
-    if(state->dser_link&1){
-        link_map_pipe_opt[3].val = 0x74;
-        link_map_pipe_opt[4].val = 0x4B;
-    }
+    err |= max9295d_set_registers(state, link_id, link_map_pipe_opt, ARRAY_SIZE(link_map_pipe_opt));
+    err |= max9295d_set_registers(state, link_id, gpio_cfg, ARRAY_SIZE(gpio_cfg));
 
-    err |= max9295d_set_registers(state, link_map_pipe_opt, ARRAY_SIZE(link_map_pipe_opt));
-    err |= max9295d_set_registers(state, gpio_cfg, ARRAY_SIZE(gpio_cfg));
-
-#if 1
     for (i = 0; i < MAX9295D_MAX_PIPES; i++) {
-        if(state->dser_link&1)
-            err |= max9295d_set_pipe(state, i, link_pipe_datatype[i+2], GMSL_CSI_DT_EMBED, 3-i);
+        if(link_id&1)
+            err |= max9295d_set_pipe(state, link_id, i, link_pipe_datatype[i+2], GMSL_CSI_DT_EMBED, 3-i);
         else
-            err |= max9295d_set_pipe(state, i, link_pipe_datatype[i], GMSL_CSI_DT_EMBED, i);	
+            err |= max9295d_set_pipe(state, link_id, i, link_pipe_datatype[i], GMSL_CSI_DT_EMBED, i);	
     }
-#endif
-    //mutex_unlock(&priv->lock);
-    dev_info(state->dser_dev, "%s: done, err=%d\n", __func__, err);
+
+    dev_info(state->dser_dev, "%s: link %d done, err=%d\n", __func__, link_id, err);
 
     return err;
 }
 
-int max9295d_set_orbbec_on(struct orb *state)
+int max9295d_set_orbbec_on(struct orb *state, u8 link_id)
 {
     int ret = 0;
-    ret = max9295d_write_reg(state, ORBBEC_POWER_GPIOA_ADDR, 0x00);
+    ret = max9295d_write_reg(state, link_id, ORBBEC_POWER_GPIOA_ADDR, 0x00);
     if (ret)
-        dev_err(state->dser_dev, "%s:set_orbbec_on fail\n", __func__);
+        dev_err(state->dser_dev, "%s:set_orbbec_on link %d fail\n", __func__, link_id);
     
     return ret;
 }
 
-int max9295d_set_orbbec_off(struct orb *state)
+int max9295d_set_orbbec_off(struct orb *state, u8 link_id)
 {
     int ret = 0;
-    ret = max9295d_write_reg(state, ORBBEC_POWER_GPIOA_ADDR, 0x10);
+    ret = max9295d_write_reg(state, link_id, ORBBEC_POWER_GPIOA_ADDR, 0x10);
     if (ret)
-        dev_err(state->dser_dev, "%s:set_orbbec_off fail\n", __func__);
+        dev_err(state->dser_dev, "%s:set_orbbec_off link %d fail\n", __func__, link_id);
     
     return ret;
 }
