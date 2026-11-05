@@ -126,13 +126,6 @@
                                         nvidia,tristate = <TEGRA_PIN_DISABLE>;
                                         nvidia,enable-input = <TEGRA_PIN_DISABLE>;
                                 };
-                                hdr40-pin16 {
-                                        nvidia,pins = HDR40_PIN16;
-                                        nvidia,function = "rsvd1";
-                                        nvidia,pull = <TEGRA_PIN_PULL_UP>;
-                                        nvidia,tristate = <TEGRA_PIN_ENABLE>;
-                                        nvidia,enable-input = <TEGRA_PIN_ENABLE>;
-                                };
 		        };
 		};
         };

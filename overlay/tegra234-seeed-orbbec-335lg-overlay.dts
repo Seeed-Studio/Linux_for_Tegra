@@ -1605,6 +1605,9 @@
 								reg = <0x29>; //0x52>>1
 								compatible = "maxim,obc_max96712";
 								index = <0>;
+								num_lanes = "4";
+								mipi_rate = <0x0A>; //1000Mbps/lane
+								is_port_b_connected;
 								csi-mode = "2x4"; //2*4lane 
 								seri-addr = <0x48>; //serializer start address, LinkA serializer i2c address,LINK B + 1,LINK C + 2,LINK D + 3
 								proxy-addr = <0x20>; //camera proxy address, LinkA g300 i2c address,LINK B + 1,LINK C + 2,LINK D + 3

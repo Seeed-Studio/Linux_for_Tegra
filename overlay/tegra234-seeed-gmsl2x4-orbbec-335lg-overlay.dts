@@ -2370,6 +2370,8 @@ CAM1_GPI1_PWR_EN A62 PBB.02
 						compatible = "maxim,obc_max96712";
 						index = <0>;
 						csi-mode = "2x4"; //2*4lane 
+						num_lanes = "4";
+						mipi_rate = <0x0A>; //1000Mbps/lane
 						seri-addr = <0x48>; //serializer start address, LinkA serializer i2c address,LINK B + 1,LINK C + 2,LINK D + 3
 						proxy-addr = <0x20>; //camera proxy address, LinkA g300 i2c address,LINK B + 1,LINK C + 2,LINK D + 3
 						real-addr = <0x66>;  //camera real address
@@ -3140,6 +3142,8 @@ CAM1_GPI1_PWR_EN A62 PBB.02
 						compatible = "maxim,obc_max96712";
 						index = <1>;
 						csi-mode = "2x4"; //2*4lane
+						num_lanes = "4";
+						mipi_rate = <0x0A>; //1000Mbps/lane
 						seri-addr = <0x48>;  //serializer start address, LinkA serializer i2c address,LINK B + 1,LINK C + 2,LINK D + 3
 						proxy-addr = <0x20>; //camera proxy address, LinkA g300 i2c address,LINK B + 1,LINK C + 2,LINK D + 3
 						real-addr = <0x66>;	 //camera real address
