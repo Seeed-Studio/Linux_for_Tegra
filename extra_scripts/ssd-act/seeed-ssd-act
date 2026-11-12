@@ -1,0 +1,167 @@
+#!/usr/bin/python3
+"""Drive the mini-v2 SSD activity LED from NVMe presence and block I/O."""
+
+import argparse
+import re
+import signal
+import threading
+import time
+from pathlib import Path
+
+POLL_INTERVAL_S = 0.05
+ACTIVITY_HOLD_S = 0.15
+CONTROLLER_FAULT_DELAY_S = 5.0
+IO_BLINK_MS = 50
+FAULT_BLINK_MS = 250
+
+OFF = "off"
+IDLE = "idle"
+ACTIVE = "active"
+FAULT = "fault"
+
+
+class Led:
+    def __init__(self, path):
+        self.path = path
+
+    @property
+    def available(self):
+        return self.path.is_dir()
+
+    def write(self, name, value):
+        (self.path / name).write_text(str(value))
+
+    def set(self, state):
+        if state == OFF:
+            self.write("trigger", "none")
+            self.write("brightness", 0)
+        elif state == IDLE:
+            self.write("trigger", "none")
+            self.write("brightness", 1)
+        elif state == ACTIVE:
+            self.write("trigger", "timer")
+            self.write("delay_on", IO_BLINK_MS)
+            self.write("delay_off", IO_BLINK_MS)
+        elif state == FAULT:
+            self.write("trigger", "timer")
+            self.write("delay_on", FAULT_BLINK_MS)
+            self.write("delay_off", FAULT_BLINK_MS)
+        else:
+            raise ValueError("unknown LED state: " + state)
+
+    def off(self):
+        try:
+            self.set(OFF)
+        except OSError:
+            pass
+
+
+class SsdAct:
+    def __init__(self, sysfs_root, disk, led_name):
+        match = re.fullmatch(r"(nvme\d+)n\d+", disk)
+        if not match:
+            raise ValueError("disk must be an NVMe namespace such as nvme0n1")
+
+        self.disk = disk
+        self.stat_path = sysfs_root / "block" / disk / "stat"
+        self.controller_path = sysfs_root / "class" / "nvme" / match.group(1)
+        self.led = Led(sysfs_root / "class" / "leds" / led_name)
+        self.state = None
+        self.seen = False
+        self.last_io_count = None
+        self.last_activity = 0.0
+        self.controller_without_disk_since = None
+
+    def set_state(self, state):
+        if state == self.state:
+            return
+        self.led.set(state)
+        print("SSD ACT: {} -> {} ({})".format(self.state, state, self.disk),
+              flush=True)
+        self.state = state
+
+    def read_io_count(self):
+        try:
+            fields = self.stat_path.read_text().split()
+        except FileNotFoundError:
+            return None
+        if len(fields) < 5:
+            raise ValueError("unexpected block stat format for " + self.disk)
+        # Completed reads (field 1) and writes (field 5), including partitions.
+        return int(fields[0]) + int(fields[4])
+
+    def update(self, now):
+        io_count = self.read_io_count()
+        if io_count is None:
+            self.last_io_count = None
+            if self.seen:
+                self.set_state(FAULT)
+            elif self.controller_path.exists():
+                if self.controller_without_disk_since is None:
+                    self.controller_without_disk_since = now
+                if now - self.controller_without_disk_since >= CONTROLLER_FAULT_DELAY_S:
+                    self.set_state(FAULT)
+                else:
+                    self.set_state(OFF)
+            else:
+                self.controller_without_disk_since = None
+                self.set_state(OFF)
+            return
+
+        self.controller_without_disk_since = None
+        if not self.seen:
+            print("SSD ACT: detected " + self.disk, flush=True)
+        self.seen = True
+
+        if self.last_io_count is None:
+            self.last_activity = now - ACTIVITY_HOLD_S
+        elif io_count != self.last_io_count:
+            self.last_activity = now
+        self.last_io_count = io_count
+
+        if now - self.last_activity < ACTIVITY_HOLD_S:
+            self.set_state(ACTIVE)
+        else:
+            self.set_state(IDLE)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--disk", default="nvme0n1")
+    parser.add_argument("--led", default="system:act")
+    parser.add_argument("--sysfs-root", type=Path, default=Path("/sys"),
+                        help=argparse.SUPPRESS)
+    args = parser.parse_args()
+
+    stop = threading.Event()
+
+    def request_stop(signum, frame):
+        stop.set()
+
+    signal.signal(signal.SIGTERM, request_stop)
+    signal.signal(signal.SIGINT, request_stop)
+
+    controller = SsdAct(args.sysfs_root, args.disk, args.led)
+    last_error = 0.0
+    try:
+        while not stop.is_set():
+            if controller.led.available:
+                try:
+                    controller.update(time.monotonic())
+                except (OSError, ValueError) as error:
+                    now = time.monotonic()
+                    if now - last_error >= 5.0:
+                        print("SSD ACT: {}: {}".format(type(error).__name__, error),
+                              flush=True)
+                        last_error = now
+                    try:
+                        controller.set_state(FAULT)
+                    except OSError:
+                        pass
+            stop.wait(POLL_INTERVAL_S)
+    finally:
+        controller.led.off()
+
+
+if __name__ == "__main__":
+    main()
