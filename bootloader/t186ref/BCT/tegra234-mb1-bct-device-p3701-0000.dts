@@ -1,5 +1,5 @@
 /*
- * SPDX-FileCopyrightText: Copyright (c) 2021 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+ * SPDX-FileCopyrightText: Copyright (c) 2021-2025 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
  * SPDX-License-Identifier: BSD-3-Clause
  *
  * Redistribution and use in source and binary forms, with or without
@@ -35,3 +35,11 @@
 /dts-v1/;
 
 #include "tegra234-mb1-bct-device-common.dtsi"
+
+/ {
+	device {
+		qspiflash@0 {
+			trimmer2-val = <0x04>;
+		};
+	};
+};
