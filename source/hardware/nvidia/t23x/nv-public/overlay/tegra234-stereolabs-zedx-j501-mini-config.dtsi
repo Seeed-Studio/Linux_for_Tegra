@@ -1,0 +1,141 @@
+// SPDX-License-Identifier: GPL-2.0-only
+
+/*
+ * Board-level configuration for tegra234-stereolabs-zedx-j501-mini-overlay.dts
+ *
+ * reComputer Mini J501 (AGX Orin, t234) + GMSL 8CH Extension Board.
+ * This is the Mini J501 only; the Robo J501 shares the older combined
+ * overlay and is intentionally NOT covered here.
+ *
+ * I2C (verified against carrier + module schematics):
+ *   CAM0 -> module DP1_AUX pins -> SoC dp_aux_ch1 -> i2c@3190000 (bus 3)
+ *   CAM1 -> module I2C4_CLK/DAT pins -> SoC gen8_i2c -> i2c@c250000 (bus 7)
+ * The module connector "I2C4" name is a connector label; on the SoC it is
+ * the gen8 i2c controller (i2c@c250000), NOT dp_aux_ch1.
+ *
+ * GPIO (verified against carrier + module schematics):
+ *   CAM0_RST   = module UART4_TX   -> MAIN(H,3)    (J11.49 -> J2.49)
+ *   CAM1_RST   = module GPIO16     -> MAIN(AC,1)   (J16.49 -> J3.49)
+ *   CAM0_VDD   = module SPI2_CLK   -> AON(CC,0)    (J11.53)
+ *   CAM1_VDD   = module GPIO10     -> AON(BB,2)    (J16.53)
+ *   DSER0_PWDN = module GPIO20     -> MAIN(A,3)    (J16.46 -> J3.46 -> U5.35)
+ *   DSER1_PWDN = module SPI2_MISO  -> AON(CC,1)    (J16.48 -> J3.48 -> U7.35)
+ *
+ * The carrier's J11.46/48 nets ("CAM0_PWDN" = MAIN(H,6), "CAM1_PWDN" =
+ * MAIN(AC,0)) end at the extension board's J2.46/48, which the GMSL 8CH
+ * board leaves unconnected; the deserializer PWDN pins are wired to J3.46/
+ * J3.48 instead (see DSERx_PWDN above).
+ */
+
+#include <dt-bindings/pinctrl/pinctrl-tegra.h>
+
+#define ZEDX_OVERLAY_NAME	"Stereolabs ZED X for reComputer Mini J501X"
+
+/* Platform module devname/proc paths.  Deserializer #0 is on i2c@3190000
+ * (bus 3), deserializer #1 on i2c@c250000 (bus 7).  Bus numbers must match
+ * the runtime `i2cdetect -l` assignment. */
+#define ZEDX_DEVNAME_LEFT0	"zedx 3-0028"
+#define ZEDX_DEVNAME_RIGHT0	"zedx 3-0020"
+#define ZEDX_DEVNAME_LEFT1	"zedx 3-0038"
+#define ZEDX_DEVNAME_RIGHT1	"zedx 3-0030"
+#define ZEDX_DEVNAME_LEFT2	"zedx 3-0048"
+#define ZEDX_DEVNAME_RIGHT2	"zedx 3-0040"
+#define ZEDX_DEVNAME_LEFT3	"zedx 3-0014"
+#define ZEDX_DEVNAME_RIGHT3	"zedx 3-0041"
+#define ZEDX_DEVNAME_ONE_GS0	"zedx 3-0010"
+#define ZEDX_DEVNAME_ONE_GS1	"zedx 3-0011"
+#define ZEDX_DEVNAME_ONE_GS2	"zedx 3-0012"
+#define ZEDX_DEVNAME_ONE_GS3	"zedx 3-0013"
+
+#define ZEDX_PROC_LEFT0		"/sys/firmware/devicetree/base/bus@0/i2c@3190000/zedx_left_0@28"
+#define ZEDX_PROC_RIGHT0	"/sys/firmware/devicetree/base/bus@0/i2c@3190000/zedx_right_0@20"
+#define ZEDX_PROC_LEFT1		"/sys/firmware/devicetree/base/bus@0/i2c@3190000/zedx_left_1@38"
+#define ZEDX_PROC_RIGHT1	"/sys/firmware/devicetree/base/bus@0/i2c@3190000/zedx_right_1@30"
+#define ZEDX_PROC_LEFT2		"/sys/firmware/devicetree/base/bus@0/i2c@3190000/zedx_left_2@48"
+#define ZEDX_PROC_RIGHT2	"/sys/firmware/devicetree/base/bus@0/i2c@3190000/zedx_right_2@40"
+#define ZEDX_PROC_LEFT3		"/sys/firmware/devicetree/base/bus@0/i2c@3190000/zedx_left_3@14"
+#define ZEDX_PROC_RIGHT3	"/sys/firmware/devicetree/base/bus@0/i2c@3190000/zedx_right_3@41"
+#define ZEDX_PROC_ONE_GS0	"/sys/firmware/devicetree/base/bus@0/i2c@3190000/zedxone_gs_0@10"
+#define ZEDX_PROC_ONE_GS1	"/sys/firmware/devicetree/base/bus@0/i2c@3190000/zedxone_gs_1@11"
+#define ZEDX_PROC_ONE_GS2	"/sys/firmware/devicetree/base/bus@0/i2c@3190000/zedxone_gs_2@12"
+#define ZEDX_PROC_ONE_GS3	"/sys/firmware/devicetree/base/bus@0/i2c@3190000/zedxone_gs_3@13"
+
+#define ZEDX_DEVNAME_LEFT4	"zedx 7-0028"
+#define ZEDX_DEVNAME_RIGHT4	"zedx 7-0020"
+#define ZEDX_DEVNAME_LEFT5	"zedx 7-0038"
+#define ZEDX_DEVNAME_RIGHT5	"zedx 7-0030"
+#define ZEDX_DEVNAME_LEFT6	"zedx 7-0048"
+#define ZEDX_DEVNAME_RIGHT6	"zedx 7-0040"
+#define ZEDX_DEVNAME_LEFT7	"zedx 7-0014"
+#define ZEDX_DEVNAME_RIGHT7	"zedx 7-0041"
+#define ZEDX_DEVNAME_ONE_GS4	"zedx 7-0010"
+#define ZEDX_DEVNAME_ONE_GS5	"zedx 7-0011"
+#define ZEDX_DEVNAME_ONE_GS6	"zedx 7-0012"
+#define ZEDX_DEVNAME_ONE_GS7	"zedx 7-0013"
+
+#define ZEDX_PROC_LEFT4		"/sys/firmware/devicetree/base/bus@0/i2c@c250000/zedx_left_4@28"
+#define ZEDX_PROC_RIGHT4	"/sys/firmware/devicetree/base/bus@0/i2c@c250000/zedx_right_4@20"
+#define ZEDX_PROC_LEFT5		"/sys/firmware/devicetree/base/bus@0/i2c@c250000/zedx_left_5@38"
+#define ZEDX_PROC_RIGHT5	"/sys/firmware/devicetree/base/bus@0/i2c@c250000/zedx_right_5@30"
+#define ZEDX_PROC_LEFT6		"/sys/firmware/devicetree/base/bus@0/i2c@c250000/zedx_left_6@48"
+#define ZEDX_PROC_RIGHT6	"/sys/firmware/devicetree/base/bus@0/i2c@c250000/zedx_right_6@40"
+#define ZEDX_PROC_LEFT7		"/sys/firmware/devicetree/base/bus@0/i2c@c250000/zedx_left_7@14"
+#define ZEDX_PROC_RIGHT7	"/sys/firmware/devicetree/base/bus@0/i2c@c250000/zedx_right_7@41"
+#define ZEDX_PROC_ONE_GS4	"/sys/firmware/devicetree/base/bus@0/i2c@c250000/zedxone_gs_4@10"
+#define ZEDX_PROC_ONE_GS5	"/sys/firmware/devicetree/base/bus@0/i2c@c250000/zedxone_gs_5@11"
+#define ZEDX_PROC_ONE_GS6	"/sys/firmware/devicetree/base/bus@0/i2c@c250000/zedxone_gs_6@12"
+#define ZEDX_PROC_ONE_GS7	"/sys/firmware/devicetree/base/bus@0/i2c@c250000/zedxone_gs_7@13"
+
+#define CAM0_RST_L		TEGRA234_MAIN_GPIO(H, 3)
+#define CAM0_VDD		TEGRA234_AON_GPIO(CC, 0)
+
+#define CAM1_RST_L		TEGRA234_MAIN_GPIO(AC, 1)
+#define CAM1_VDD		TEGRA234_AON_GPIO(BB, 2)	/* module GPIO10; confirm on HW */
+
+/* MAX96712 PWDN pins actually routed on the GMSL 8CH extension board.
+ * MB1's gpio-default leaves AON(CC,1) as output-low, which holds DSER#1 in
+ * power-down: it answers no I2C at all and sl_max96712 probe fails with
+ * -EREMOTEIO.  Both are hogged high in BOARD_GPIO_SETUP below. */
+#define CAM0_DSER_PWDN		TEGRA234_MAIN_GPIO(A, 3)
+#define CAM1_DSER_PWDN		TEGRA234_AON_GPIO(CC, 1)
+
+#define TEGRA_ZEDX_GMSL_I2C	i2c@3190000
+#define TEGRA_ZEDX_GMSL_I2C_1	i2c@c250000
+#define ZEDX_DSER_PWR_GPIO	<&gpio     CAM0_DSER_PWDN GPIO_ACTIVE_HIGH>
+#define ZEDX_DSER_B_PWR_GPIO	<&gpio_aon CAM1_DSER_PWDN GPIO_ACTIVE_HIGH>
+
+/* Drive deserializer power-down/reset high at boot.
+ * PWDN must be hogged high here (not left for the driver to raise at
+ * probe time): a deserializer held in power-down answers no I2C, so the
+ * driver probe would fail before it ever got to raise PWDN itself. */
+#define BOARD_GPIO_SETUP \
+	gpio@2200000 { \
+		camera-control-output-high1 { \
+			gpio-hog; \
+			output-high; \
+			gpios = <CAM0_RST_L 0 CAM1_RST_L 0 CAM0_DSER_PWDN 0>; \
+			label = "cam0-rst", "cam1-rst", "cam0-pwdn"; \
+		}; \
+	}; \
+	gpio@c2f0000 { \
+		camera-control-output-high2 { \
+			gpio-hog; \
+			output-high; \
+			gpios = <CAM0_VDD 0 CAM1_VDD 0 CAM1_DSER_PWDN 0>; \
+			label = "cam0-vdd", "cam1-vdd", "cam1-pwdn"; \
+		}; \
+	};
+
+/* gen8_i2c (I2C8, i2c@c250000) pull-ups are configured by MB1's BCT pinmux
+ * (bootloader/generic/BCT/recomputer-mini-agx-orin-j501x-pinmux.dtsi,
+ * gen8_i2c_scl_pdd1 / gen8_i2c_sda_pdd2 = PULL_UP) and the base kernel DT
+ * contains no gen8 pinmux nodes, so the MB1 setting survives.  A pinctrl
+ * group attached to the pinmux controller's own node is never applied by the
+ * kernel anyway (pinctrl is a provider, not a consumer), and jetson-io's
+ * hw-addon validation rejects any overlay node carrying nvidia,function
+ * that is not a "<header>-pinN" node — which made selecting this overlay
+ * fail with "Failed to get pin number for node
+ * .../pinmux@c300000/gen8-i2c-pullup/gen8_i2c_scl".  Keep this empty. */
+#define BOARD_PINMUX_SETUP
+
+#define BOARD_GPIOS_SET

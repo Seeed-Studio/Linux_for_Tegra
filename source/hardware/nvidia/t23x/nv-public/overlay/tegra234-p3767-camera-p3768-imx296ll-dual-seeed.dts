@@ -1,0 +1,259 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// Dual IMX296LL (monochrome) — CAM0/J12 (serial_a, 1-lane) + CAM1/J9 (serial_c, 1-lane)
+// Applied on top of the dual-IMX219 base DTB baked into the QSPI kernel-dtb.
+// Color variant (IMX296LQ) will get its own overlay: ...imx296lq-dual-seeed.dts
+// Label references (&gpio, &rbpcv2_imx219_csi_in0) resolve against the base
+// DTB's __symbols__ at overlay-apply time.
+//
+// NOTE: CAM0 lane_polarity=6 verified on hardware. CAM1 (serial_c) polarity is
+// unverified — if CAM1 shows garbage/no frames, try 0 / 2 / 4 there.
+
+/dts-v1/;
+/plugin/;
+
+#define CAM0_PWDN	TEGRA234_MAIN_GPIO(H, 6)
+#define CAM1_PWDN	TEGRA234_MAIN_GPIO(AC, 0)
+
+#include <dt-bindings/tegra234-p3767-0000-common.h>
+
+/ {
+	overlay-name = "Camera IMX296LL Dual Seeed";
+	jetson-header-name = "Jetson 22pin CSI Connector";
+	compatible = JETSON_COMPATIBLE_P3768;
+
+	fragment-camera-imx296-dual@0 {
+		target-path = "/";
+		__overlay__ {
+
+			tegra-capture-vi  {
+				ports {
+					port@0 {
+						endpoint {
+							port-index = <0>;
+							bus-width = <1>;
+						};
+					};
+					port@1 {
+						endpoint {
+							port-index = <2>;
+							bus-width = <1>;
+						};
+					};
+				};
+			};
+
+			bus@0 {
+				host1x@13e00000 {
+					nvcsi@15a00000 {
+						channel@0 {
+							ports {
+								port@0 {
+									endpoint@0 {
+										port-index = <0>;
+										bus-width = <1>;
+										remote-endpoint = <&imx296_a_out0>;
+									};
+								};
+							};
+						};
+						channel@1 {
+							ports {
+								port@0 {
+									endpoint@2 {
+										port-index = <2>;
+										bus-width = <1>;
+										remote-endpoint = <&imx296_c_out0>;
+									};
+								};
+							};
+						};
+					};
+				};
+
+				cam_i2cmux {
+					status = "okay";
+					i2c@0 {
+						status = "okay";
+						rbpcv2_imx219_a@10 {
+							status = "disabled";
+						};
+
+						imx296_a@1a {
+							compatible = "sony,imx296";
+							reg = <0x1a>;
+							devnode = "video0";
+
+							physical_w = "4.968";
+							physical_h = "3.723";
+							sensor_model = "imx296";
+							use_sensor_mode_id = "false";
+
+							/* PH.06, legacy gpio in driver: 0=reset, 1=release */
+							reset-gpios = <&gpio CAM0_PWDN GPIO_ACTIVE_HIGH>;
+
+							mode0 {
+								mclk_khz = "54000";
+								num_lanes = "1";
+								tegra_sinterface = "serial_a";
+								phy_mode = "DPHY";
+
+								discontinuous_clk = "yes";
+								lane_polarity = "6";
+								dpcm_enable = "false";
+								cil_settletime = "0";
+
+								csi_pixel_bit_depth = "10";
+								mode_type = "bayer";
+								pixel_phase = "rggb";
+
+								active_w = "1456";
+								active_h = "1088";
+								readout_orientation = "0";
+
+								line_length = "1760";
+								inherent_gain = "1";
+								pix_clk_hz = "118800000";
+
+								gain_factor = "1";
+								min_gain_val = "0";
+								max_gain_val = "480";
+								step_gain_val = "1";
+								default_gain = "0";
+
+								min_hdr_ratio = "1";
+								max_hdr_ratio = "1";
+
+								framerate_factor = "1000000";
+								min_framerate = "1000000";
+								max_framerate = "60000000";
+								step_framerate = "1";
+								default_framerate = "60000000";
+
+								exposure_factor = "1000000";
+								min_exp_time = "15";
+								max_exp_time = "15699";
+								step_exp_time = "1";
+								default_exp_time = "10000";
+
+								embedded_metadata_height = "2";
+							};
+
+							ports {
+								#address-cells = <1>;
+								#size-cells = <0>;
+								port@0 {
+									reg = <0>;
+									imx296_a_out0: endpoint {
+										status = "okay";
+										port-index = <0>;
+										bus-width = <1>;
+										remote-endpoint = <&rbpcv2_imx219_csi_in0>;
+									};
+								};
+							};
+						};
+					};
+
+					i2c@1 {
+						status = "okay";
+						rbpcv2_imx219_c@10 {
+							status = "disabled";
+						};
+
+						imx296_c@1a {
+							compatible = "sony,imx296";
+							reg = <0x1a>;
+							devnode = "video1";
+
+							physical_w = "4.968";
+							physical_h = "3.723";
+							sensor_model = "imx296";
+							use_sensor_mode_id = "false";
+
+							/* PAC.00 */
+							reset-gpios = <&gpio CAM1_PWDN GPIO_ACTIVE_HIGH>;
+
+							mode0 {
+								mclk_khz = "54000";
+								num_lanes = "1";
+								tegra_sinterface = "serial_c";
+								phy_mode = "DPHY";
+
+								discontinuous_clk = "yes";
+								lane_polarity = "6";
+								dpcm_enable = "false";
+								cil_settletime = "0";
+
+								csi_pixel_bit_depth = "10";
+								mode_type = "bayer";
+								pixel_phase = "rggb";
+
+								active_w = "1456";
+								active_h = "1088";
+								readout_orientation = "0";
+
+								line_length = "1760";
+								inherent_gain = "1";
+								pix_clk_hz = "118800000";
+
+								gain_factor = "1";
+								min_gain_val = "0";
+								max_gain_val = "480";
+								step_gain_val = "1";
+								default_gain = "0";
+
+								min_hdr_ratio = "1";
+								max_hdr_ratio = "1";
+
+								framerate_factor = "1000000";
+								min_framerate = "1000000";
+								max_framerate = "60000000";
+								step_framerate = "1";
+								default_framerate = "60000000";
+
+								exposure_factor = "1000000";
+								min_exp_time = "15";
+								max_exp_time = "15699";
+								step_exp_time = "1";
+								default_exp_time = "10000";
+
+								embedded_metadata_height = "2";
+							};
+
+							ports {
+								#address-cells = <1>;
+								#size-cells = <0>;
+								port@0 {
+									reg = <0>;
+									imx296_c_out0: endpoint {
+										status = "okay";
+										port-index = <2>;
+										bus-width = <1>;
+										remote-endpoint = <&rbpcv2_imx219_csi_in1>;
+									};
+								};
+							};
+						};
+					};
+				};
+			};
+
+			tegra-camera-platform {
+				modules {
+					module0 {
+						badge = "imx296ll_front_IMX296LL";
+						drivernode0 {
+							sysfs-device-tree = "/sys/firmware/devicetree/base/bus@0/cam_i2cmux/i2c@0/imx296_a@1a";
+						};
+					};
+					module1 {
+						badge = "imx296ll_rear_IMX296LL";
+						drivernode0 {
+							sysfs-device-tree = "/sys/firmware/devicetree/base/bus@0/cam_i2cmux/i2c@1/imx296_c@1a";
+						};
+					};
+				};
+			};
+		};
+	};
+};
