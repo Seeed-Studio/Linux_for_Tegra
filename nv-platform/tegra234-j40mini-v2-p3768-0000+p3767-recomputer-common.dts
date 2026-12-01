@@ -1,0 +1,214 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// SPDX-FileCopyrightText: Copyright (c) 2023, NVIDIA CORPORATION & AFFILIATES.  All rights reserved.
+
+/dts-v1/;
+
+#include <dt-bindings/interrupt-controller/irq.h>
+#include "tegra234-j40mini-p3768-0000+p3767-0000.dts"
+#include "tegra234-p3768-0000+p3767-xxxx-nv-common.dtsi"
+#include <dt-bindings/tegra234-p3767-0000-common.h>
+
+/ {
+        leds {
+                compatible = "gpio-leds";
+
+                system_act {
+                        label = "system:act";
+                        gpios = <&gpio TEGRA234_MAIN_GPIO(H, 0) GPIO_ACTIVE_LOW>;
+                        default-state = "off";
+                        linux,default-trigger = "timer";
+                        led-pattern = <250 250>;
+                };
+        };
+
+        bus@0 {
+                i2c@3160000 {
+                        #address-cells = <1>;
+                        #size-cells = <0>;
+
+                        eeprom@57 {
+                                compatible = "atmel,24c02";
+                                reg = <0x57>;
+                                /*16 bit*/
+                                address-width = <0x08>;
+                                /*32768 bytes */
+                                size = <0x100>;
+				/delete-property/ read-only;
+                        };
+                };
+
+
+                padctl@3520000 {
+                        ports {
+                                usb2-0 {
+                                       connector {
+                                               compatible = "usb-b-connector", "gpio-usb-b-connector";
+                                               label = "micro-USB";
+                                               type = "micro";
+                                               vbus-gpio = <&gpio TEGRA234_MAIN_GPIO(Z, 1) GPIO_ACTIVE_LOW>;
+                                       };
+                                };
+
+				usb3-2 {
+					nvidia,usb2-companion = <2>;
+					status = "okay";
+				};
+
+				usb3-1 {
+					nvidia,usb2-companion = <1>;
+					status = "okay";
+				};
+
+				usb3-0 {
+					nvidia,usb2-companion = <2>;
+					status = "okay";
+				};
+                        };
+
+			pads {
+				usb3 {
+					lanes {
+						usb3-2 {
+							nvidia,function = "xusb";
+							status = "okay";
+						};
+					};
+				};
+			};
+                };
+
+                usb@3610000 {
+                        status = "okay";
+
+                        phys = <&{/bus@0/padctl@3520000/pads/usb2/lanes/usb2-0}>,
+                               <&{/bus@0/padctl@3520000/pads/usb2/lanes/usb2-1}>,
+                               <&{/bus@0/padctl@3520000/pads/usb2/lanes/usb2-2}>,
+                               <&{/bus@0/padctl@3520000/pads/usb3/lanes/usb3-0}>,
+                               <&{/bus@0/padctl@3520000/pads/usb3/lanes/usb3-1}>,
+                               <&{/bus@0/padctl@3520000/pads/usb3/lanes/usb3-2}>;
+                        phy-names = "usb2-0", "usb2-1", "usb2-2", "usb3-0",
+                                    "usb3-1", "usb3-2";
+                };
+
+		mttcan@c310000 {
+			status = "okay";
+		};
+
+		spi@3230000 {
+        	        #address-cells = <0x01>;
+        	        #size-cells = <0x00>;
+
+        	        status = "okay";
+		};
+
+		pinmux@2430000 {
+		        pinctrl-names = "default";
+		        pinctrl-0 = <&jetson_io_pinmux>;
+		
+		        jetson_io_pinmux: exp-header-pinmux {
+                                hdr40-pin13 {
+                                        nvidia,pins = HDR40_PIN13;
+                                        nvidia,function = "spi3";
+                                        nvidia,pull = <TEGRA_PIN_PULL_DOWN>;
+                                        nvidia,tristate = <TEGRA_PIN_DISABLE>;
+                                        nvidia,enable-input = <TEGRA_PIN_DISABLE>;
+                                };
+                                hdr40-pin37 {
+                                        nvidia,pins = HDR40_PIN37;
+                                        nvidia,function = "spi3";
+                                        nvidia,pull = <TEGRA_PIN_PULL_DOWN>;
+                                        nvidia,tristate = <TEGRA_PIN_DISABLE>;
+                                        nvidia,enable-input = <TEGRA_PIN_ENABLE>;
+                                };
+                                hdr40-pin22 {
+                                        nvidia,pins = HDR40_PIN22;
+                                        nvidia,function = "spi3";
+                                        nvidia,pull = <TEGRA_PIN_PULL_DOWN>;
+                                        nvidia,tristate = <TEGRA_PIN_DISABLE>;
+                                        nvidia,enable-input = <TEGRA_PIN_ENABLE>;
+                                };
+                                hdr40-pin16 {
+                                        nvidia,pins = HDR40_PIN16;
+                                        nvidia,function = "spi3";
+                                        nvidia,pull = <TEGRA_PIN_PULL_UP>;
+                                        nvidia,tristate = <TEGRA_PIN_DISABLE>;
+                                        nvidia,enable-input = <TEGRA_PIN_DISABLE>;
+                                };
+
+                                hdr40-pin18 {
+                                        nvidia,pins = HDR40_PIN18;
+                                        nvidia,function = "spi3";
+                                        nvidia,pull = <TEGRA_PIN_PULL_UP>;
+                                        nvidia,tristate = <TEGRA_PIN_DISABLE>;
+                                        nvidia,enable-input = <TEGRA_PIN_DISABLE>;
+                                };
+
+				/* PZ.3~PZ.7 (40pin 19/21/23/24/26) are GPIO by default via BCT
+				 * pinmux (recomputer-mini-orin-j40-v2-pinmux-p3767-0000.dtsi,
+				 * function "gp": MB1 switches the pads to GPIO mode). Do NOT
+				 * declare them here: tegra234 pinctrl rejects "gp" for spi1
+				 * groups (dmesg: "invalid group ... for function gp"), so such
+				 * nodes are dead config, and any exp-header-pinmux entry marks
+				 * the pin DT-configured, which crashes jetson-io overlay save
+				 * when its runtime function has no node in hdr40.dtbo.
+				 * Userspace: gpioset/gpioget gpiochip0 -
+				 * PZ.3=133, PZ.4=134, PZ.5=135, PZ.6=136, PZ.7=137. */
+		        };
+		};
+        };
+
+        fan1: pwm-fan1 {
+		compatible = "pwm-fan";
+		pwms = <&pwm7 0 45334>;
+		interrupt-parent = <&gpio>;
+		interrupts = <TEGRA234_MAIN_GPIO(Q, 5) IRQ_TYPE_EDGE_FALLING>;
+		pulses-per-revolution = <2>;
+		cooling-levels = <0 88 128 192 255>;
+		#cooling-cells = <2>;
+        };
+
+        thermal-zones {
+                tj-thermal {
+			trips {
+                                tj_trip_active3: active-3 {
+                                        temperature = <45000>;
+                                        hysteresis = <4000>;
+                                        type = "active";
+                                };
+                                tj_trip_active4: active-4 {
+                                        temperature = <55000>;
+                                        hysteresis = <4000>;
+                                        type = "active";
+                                };
+                                tj_trip_active5: active-5 {
+                                        temperature = <65000>;
+                                        hysteresis = <4000>;
+                                        type = "active";
+                                };
+			};
+                        cooling-maps {
+                                map-active-3 {
+					trip = <&tj_trip_active0>;
+                                        cooling-device = <&fan1 0 1>;
+                                };
+
+                                map-active-4 {
+					trip = <&tj_trip_active3>;
+                                        cooling-device = <&fan1 1 2>;
+                                };
+
+                                map-active-5 {
+					trip = <&tj_trip_active4>;
+                                        cooling-device = <&fan1 2 3>;
+                                };
+
+                                map-active-6 {
+					trip = <&tj_trip_active5>;
+                                        cooling-device = <&fan1 3 4>;
+                                };
+                        };
+                };
+        };
+};
+
+
