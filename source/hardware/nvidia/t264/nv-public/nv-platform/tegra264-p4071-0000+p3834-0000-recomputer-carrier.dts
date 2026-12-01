@@ -1,0 +1,24 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// SPDX-FileCopyrightText: Copyright (c) 2024-2025, NVIDIA CORPORATION & AFFILIATES.  All rights reserved.
+/dts-v1/;
+
+#include "tegra264-p3834-0000.dtsi"
+#include "tegra264-p4071-0000.dtsi"
+#include "tegra264-p4071-0000-recomputer-carrier-common.dtsi"
+
+/ {
+	model = "Seeed reComputer Carrier j6014 board";
+	compatible = "nvidia,p4071-0000+p3834-0000", "nvidia,p3834-0000", "nvidia,tegra264";
+
+	/* T4000 has no FSI; native MTTCAN controllers are unavailable. */
+	bus@0 {
+		mttcan@8110330000 {
+			status = "disabled";
+		};
+
+		mttcan@8110340000 {
+			status = "disabled";
+		};
+	};
+
+};
