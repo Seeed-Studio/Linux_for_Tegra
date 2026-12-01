@@ -1,0 +1,682 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// Stereolabs ZED X / ZED X Mini / ZED X One GS GMSL overlay for
+// reComputer Thor J601 (Jetson AGX Thor, t264) with two GMSL 4CH
+// Extension Boards.
+//
+// 4x2 lane topology (one 2-lane CSI output per GMSL link), following the
+// proven J501 overlays (tegra234-stereolabs-zedx-j501[-mini]):
+//   - sl_max96712.c slow_reset_Dser(): bus-width=2 selects the proven
+//     MAX96712_INIT table (CSI output 4x2, four 2-lane ports c/d/e/f)
+//   - serdes_pix_clk_hz = 299 MHz for 2 lanes
+//
+// One 4CH extension board per carrier slot, each with its own MAX96712:
+//   slot J26 (des#0, channel "a", i2c@c610000,    bus 3): GMSL 0-3
+//   slot J27 (des#1, channel "b", i2c@810c6a0000, bus 9): GMSL 4-7
+//
+// J26 board — clean 4-dedicated-stream topology.  Letters follow the 4CH
+// board pin map from the MAX96712 FDS p.23-25 pin table: "c"->board CSI2,
+// "d"->CSI3, "e"->CSI0, "f"->CSI1; the J601 carrier routes CSI_n -> brick
+// n on J26:
+//   link 0 -> opt-csi "e" -> CSI_0 -> brick A -> serial_a / stream 0
+//   link 1 -> opt-csi "f" -> CSI_1 -> brick B -> serial_b / stream 1
+//   link 2 -> opt-csi "c" -> CSI_2 -> brick C -> serial_c / stream 2
+//   link 3 -> opt-csi "d" -> CSI_3 -> brick D -> serial_d / stream 3
+//
+// J27 board (carrier CSI_4..7 -> bricks E..H).  AGX Thor has only 6 VI
+// streams: E/F share stream 4 and G/H share stream 5, and the F/H bricks
+// deliver no frames (NVIDIA's own tegra264-camera-e3333-a00.dtsi skips
+// brick F; same on T234/J501 Mini).  Two GMSL links are aggregated onto
+// one 2-lane MAX96712 output port each and separated by virtual channel,
+// identical to the J501 channel-b split:
+//   link 4 -> opt-csi "c" -> CSI_6 -> brick G -> serial_g / stream 5, VC0/1
+//   link 5 -> opt-csi "c" -> CSI_6 -> brick G -> serial_g / stream 5, VC2/3
+//   link 6 -> opt-csi "e" -> CSI_4 -> brick E -> serial_e / stream 4, VC0/1
+//   link 7 -> opt-csi "e" -> CSI_4 -> brick E -> serial_e / stream 4, VC2/3
+//
+// The NVCSI channel port-index stays on the physical brick (0-7); the
+// sensor endpoint port-index follows the VI stream id (E=4, G=5).
+//
+// Physical chain per GMSL link: GMSL link N -> MAX96712 pipe N -> 2-lane
+// CSI output -> carrier CSI port -> Thor NVCSI brick (see tables above)
+// -> VI stream.  Stereo ZED X / ZED X Mini pairs ride one link as VC0
+// (left) / VC1 (right); ZED X One GS is a single VC0 stream on the same
+// link (mutually exclusive with the stereo candidates, model detection
+// picks the active slot).  Both ZED X and ZED X Mini use
+// camera_model = "zedx"; the sl_max9295 driver distinguishes them via
+// the on-camera EEPROM (ZEDXNANO marker = ZED X Mini).
+//
+// ---------------------------------------------------------------------------
+// 2026-10-20 T264 / R39.2 ISP7 WORKAROUND (temporary)
+//
+// Stereolabs' zedx_ar0234.nito is accepted by T234 (J501/J501X) but rejected
+// by the T264 ISP7 ISP-program generator: libnvisp areal_processor7.cpp
+// returns BadParameter -> NvCamPgProcess failed -> "Capture Scheduler not
+// running", and the ZED SDK reports "Corrupted frames detected".
+//
+// Until Stereolabs provides an ISP7/T264-validated NITO, this T264-only
+// overlay intentionally exposes a single 1920x1200@30 mode that matches
+// NVIDIA's stock /var/nvidia/nvcam/settings/ar0234.nito. The matching
+// nvargus drop-in is extra_scripts/zedx/zedx-nito-t264.conf.
+//
+// T234 (J501/J501X) keeps the original multi-mode table and the Stereolabs
+// NITO (extra_scripts/zedx/zedx-nito.conf); do not apply this workaround
+// there. Restore the full mode table once an ISP7-validated NITO is
+// available.
+// ---------------------------------------------------------------------------
+
+/dts-v1/;
+/plugin/;
+
+#include <dt-bindings/gpio/tegra264-gpio.h>
+#include <dt-bindings/clock/tegra264-clock.h>
+#include "tegra264-stereolabs-zedx-j601-config.dtsi"
+
+#define NUM_LANES	2
+
+#define STR(x) #x
+#define XSTR(x) STR(x)
+
+#define ZED_THOR_CLKS \
+	clocks = <&bpmp TEGRA264_CLK_EXTPERIPH1>, \
+		<&bpmp TEGRA264_CLK_EXTPERIPH1>; \
+	clock-names = "extperiph1", "pllp_grtba"; \
+	mclk = "extperiph1";
+
+#define AR0234_MODES_LANES_CLK(VC_ID, OPT_CSI_SERIAL, LANE_POLARITY, LANES, SERDES_PIX_CLK) \
+	physical_w = "15.0"; \
+	physical_h = "12.5"; \
+	post_crop_frame_drop = "0"; \
+	use_sensor_mode_id = "true"; \
+	mode0 { \
+		mclk_khz = "24000"; \
+		num_lanes = XSTR(LANES); \
+		tegra_sinterface = OPT_CSI_SERIAL; \
+		lane_polarity = LANE_POLARITY; \
+		vc_id = VC_ID; \
+		discontinuous_clk = "no"; \
+		dpcm_enable = "false"; \
+		cil_settletime = "0"; \
+		dynamic_pixel_bit_depth = "10"; \
+		csi_pixel_bit_depth = "10"; \
+		mode_type = "bayer"; \
+		pixel_phase = "grbg"; \
+		active_w = "1920"; \
+		active_h = "1200"; \
+		readout_orientation = "0"; \
+		line_length = "12496"; \
+		inherent_gain = "1"; \
+		mclk_multiplier = "3.01"; \
+		pix_clk_hz = "229500000"; \
+		serdes_pix_clk_hz = SERDES_PIX_CLK; \
+		gain_factor = "100"; \
+		min_gain_val = "100"; \
+		max_gain_val = "1600"; \
+		step_gain_val = "1"; \
+		default_gain = "100"; \
+		min_hdr_ratio = "1"; \
+		max_hdr_ratio = "1"; \
+		framerate_factor = "1000000"; \
+		min_framerate = "15000000"; \
+		max_framerate = "60000000"; \
+		step_framerate = "15000000"; \
+		default_framerate = "30000000"; \
+		exposure_factor = "1000000"; \
+		min_exp_time = "28"; \
+		max_exp_time = "22000"; \
+		step_exp_time = "1"; \
+		default_exp_time = "13000"; \
+		embedded_metadata_height = "0"; \
+	};
+
+#define AR0234_MODES(VC_ID, OPT_CSI_SERIAL, LANE_POLARITY) \
+	AR0234_MODES_LANES_CLK(VC_ID, OPT_CSI_SERIAL, LANE_POLARITY, NUM_LANES, "299000000")
+
+#define ZEDX_CAMERA_MODULE(ID, BADGE, POSITION, DEVNAME, PROC_DEV_TREE) \
+	module##ID { \
+		badge = BADGE; \
+		position = POSITION; \
+		orientation = "1"; \
+		status = "okay"; \
+		drivernode0 { \
+			status = "okay"; \
+			pcl_id = "v4l2_sensor"; \
+			devname = DEVNAME; \
+			proc-device-tree = PROC_DEV_TREE; \
+		}; \
+	};
+
+#define ZEDX_VI_PORT(ID, REG_ID, VC_ID, VI_PORT_INDEX) \
+	port@REG_ID { \
+		reg = <REG_ID>; \
+		status = "okay"; \
+		zedx_vi_in##ID: endpoint { \
+			status = "okay"; \
+			vc-id = <VC_ID>; \
+			port-index = <VI_PORT_INDEX>; \
+			bus-width = <NUM_LANES>; \
+			remote-endpoint = <&zedx_csi_out##ID>; \
+		}; \
+	};
+
+#define ZEDX_CSI_CHANNEL(ID, REG_ID, CSI_PORT_INDEX) \
+	channel@REG_ID { \
+		reg = <REG_ID>; \
+		status = "okay"; \
+		ports { \
+			#address-cells = <1>; \
+			#size-cells = <0>; \
+			status = "okay"; \
+			port@0 { \
+				reg = <0>; \
+				status = "okay"; \
+				zedx_csi_in##ID: endpoint@0 { \
+					status = "okay"; \
+					port-index = <CSI_PORT_INDEX>; \
+					bus-width = <NUM_LANES>; \
+					remote-endpoint = <&zedx_ar0234_out##ID>; \
+				}; \
+			}; \
+			port@1 { \
+				reg = <1>; \
+				status = "okay"; \
+				zedx_csi_out##ID: endpoint@1 { \
+					status = "okay"; \
+					remote-endpoint = <&zedx_vi_in##ID>; \
+				}; \
+			}; \
+		}; \
+	};
+
+/* ZED X One GS (monocular): one sensor per GMSL link.
+ * Mutually exclusive with the stereo pair on the same link. */
+#define ZEDX_ONE_GS_VI_PORT(ID, REG_ID, VC_ID, VI_PORT_INDEX) \
+	port@REG_ID { \
+		reg = <REG_ID>; \
+		status = "okay"; \
+		zedxone_gs_vi_in##ID: endpoint { \
+			status = "okay"; \
+			vc-id = <VC_ID>; \
+			port-index = <VI_PORT_INDEX>; \
+			bus-width = <NUM_LANES>; \
+			remote-endpoint = <&zedxone_gs_csi_out##ID>; \
+		}; \
+	};
+
+#define ZEDX_ONE_GS_CSI_CHANNEL(ID, REG_ID, CSI_PORT_INDEX) \
+	channel@REG_ID { \
+		reg = <REG_ID>; \
+		status = "okay"; \
+		ports { \
+			#address-cells = <1>; \
+			#size-cells = <0>; \
+			status = "okay"; \
+			port@0 { \
+				reg = <0>; \
+				status = "okay"; \
+				zedxone_gs_csi_in##ID: endpoint@0 { \
+					status = "okay"; \
+					port-index = <CSI_PORT_INDEX>; \
+					bus-width = <NUM_LANES>; \
+					remote-endpoint = <&zedxone_gs_out##ID>; \
+				}; \
+			}; \
+			port@1 { \
+				reg = <1>; \
+				status = "okay"; \
+				zedxone_gs_csi_out##ID: endpoint@1 { \
+					status = "okay"; \
+					remote-endpoint = <&zedxone_gs_vi_in##ID>; \
+				}; \
+			}; \
+		}; \
+	};
+
+#define ZEDX_STEREO_SENSOR(SIDE, SLOT, ADDR, REG_ADDR, DEVNODE_STR, SYNC_NAME, SYNC_INDEX, CHANNEL, ZEDX_ID, VC_ID, CSI_SERIAL, LANE_POLARITY, CSI_PORT_INDEX, OPT_CSI_PORT, OUT_ID, I2C_CC) \
+	zedx_##SIDE##SLOT: zedx_##SIDE##_##SLOT@ADDR { \
+		compatible = "stereolabs,zedx"; \
+		sensor_model = "ar0234"; \
+		status = "okay"; \
+		reg = <REG_ADDR>; \
+		ZED_THOR_CLKS \
+		devnode = DEVNODE_STR; \
+		sync_sensor = SYNC_NAME; \
+		sync_sensor_index = <SYNC_INDEX>; \
+		channel = CHANNEL; \
+		zedx-id = ZEDX_ID; \
+		has-eeprom; \
+		eeprom-addr = <0x54>; \
+		AR0234_MODES(XSTR(VC_ID), CSI_SERIAL, LANE_POLARITY) \
+		ports { \
+			#address-cells = <1>; \
+			#size-cells = <0>; \
+			status = "okay"; \
+			port@0 { \
+				reg = <0>; \
+				status = "okay"; \
+				zedx_ar0234_out##OUT_ID: endpoint { \
+					status = "okay"; \
+					vc-id = <VC_ID>; \
+					port-index = <CSI_PORT_INDEX>; \
+					opt-csi-port = OPT_CSI_PORT; \
+					bus-width = <NUM_LANES>; \
+					i2c-cc = <I2C_CC>; \
+					remote-endpoint = <&zedx_csi_in##OUT_ID>; \
+				}; \
+			}; \
+		}; \
+	};
+
+#define ZEDX_ONE_GS_SENSOR(UNIT_ADDR, ADDR, REG_ADDR, DEVNODE_STR, SYNC_NAME, CHANNEL, ZEDX_ID, VC_ID, CSI_SERIAL, LANE_POLARITY, CSI_PORT_INDEX, OPT_CSI_PORT, I2C_CC) \
+	zedxone_gs##UNIT_ADDR: zedxone_gs_##UNIT_ADDR@ADDR { \
+		compatible = "stereolabs,zedx"; \
+		sensor_model = "ar0234"; \
+		status = "okay"; \
+		reg = <REG_ADDR>; \
+		ZED_THOR_CLKS \
+		devnode = DEVNODE_STR; \
+		sync_sensor = SYNC_NAME; \
+		sync_sensor_index = <1>; \
+		channel = CHANNEL; \
+		zedx-id = ZEDX_ID; \
+		has-eeprom; \
+		eeprom-addr = <0x56>; \
+		AR0234_MODES(XSTR(VC_ID), CSI_SERIAL, LANE_POLARITY) \
+		ports { \
+			#address-cells = <1>; \
+			#size-cells = <0>; \
+			status = "okay"; \
+			port@0 { \
+				reg = <0>; \
+				status = "okay"; \
+				zedxone_gs_out##UNIT_ADDR: endpoint { \
+					status = "okay"; \
+					vc-id = <VC_ID>; \
+					port-index = <CSI_PORT_INDEX>; \
+					opt-csi-port = OPT_CSI_PORT; \
+					bus-width = <NUM_LANES>; \
+					i2c-cc = <I2C_CC>; \
+					remote-endpoint = <&zedxone_gs_csi_in##UNIT_ADDR>; \
+				}; \
+			}; \
+		}; \
+	};
+
+#define ZEDX_SERIALIZER(PREFIX, UNIT_ADDR, ADDR, REG_ADDR, CHANNEL, ZEDX_ID, MODEL, SENSORS, IMU) \
+	PREFIX##_ser##UNIT_ADDR: PREFIX##_ser_##UNIT_ADDR@ADDR { \
+		compatible = "stereolabs,sl_max9295"; \
+		status = "okay"; \
+		reg = <REG_ADDR>; \
+		zedx-id = ZEDX_ID; \
+		channel = CHANNEL; \
+		mode = "master"; \
+		camera_model = MODEL; \
+		camera-sensors = SENSORS; \
+		imu = <&IMU &IMU>; \
+	};
+
+/ {
+	overlay-name = ZEDX_OVERLAY_NAME;
+	jetson-header-name = "Jetson AGX CSI Connector";
+	compatible = "nvidia,p4071-0000+p3834-0000", "nvidia,p4071-0000+p3834-0008";
+
+	fragment@0 {
+		target-path = "/";
+		__overlay__ {
+
+			tegra-capture-vi {
+				status = "okay";
+				num-channels = <24>;
+				ports {
+					#address-cells = <1>;
+					#size-cells = <0>;
+
+					/* Stereo pairs: one 2-lane port per GMSL link, VC0/VC1
+					 * (aggregated links 5/7: VC2/VC3).
+					 * VI port-index = VI stream id (0-5). */
+					/* link 0: brick A, opt-csi "e" */
+					ZEDX_VI_PORT(0, 0, 0, 0)
+					ZEDX_VI_PORT(1, 1, 1, 0)
+					/* link 1: brick B, opt-csi "f" */
+					ZEDX_VI_PORT(2, 2, 0, 1)
+					ZEDX_VI_PORT(3, 3, 1, 1)
+					/* link 2: brick C, opt-csi "c" */
+					ZEDX_VI_PORT(4, 4, 0, 2)
+					ZEDX_VI_PORT(5, 5, 1, 2)
+					/* link 3: brick D, opt-csi "d" */
+					ZEDX_VI_PORT(6, 6, 0, 3)
+					ZEDX_VI_PORT(7, 7, 1, 3)
+					/* link 4: serial_g / stream 5 (brick G), deser port c */
+					ZEDX_VI_PORT(8, 8, 0, 5)
+					ZEDX_VI_PORT(9, 9, 1, 5)
+					/* link 5: serial_g / stream 5 (brick G), VC2/3, deser port c */
+					ZEDX_VI_PORT(10, 10, 2, 5)
+					ZEDX_VI_PORT(11, 11, 3, 5)
+					/* link 6: serial_e / stream 4 (brick E), deser port e */
+					ZEDX_VI_PORT(12, 12, 0, 4)
+					ZEDX_VI_PORT(13, 13, 1, 4)
+					/* link 7: serial_e / stream 4 (brick E), VC2/3, deser port e */
+					ZEDX_VI_PORT(14, 14, 2, 4)
+					ZEDX_VI_PORT(15, 15, 3, 4)
+
+					/* Monocular alternative on each link: VC0 (link5/7: VC2). */
+					ZEDX_ONE_GS_VI_PORT(0, 16, 0, 0)
+					ZEDX_ONE_GS_VI_PORT(1, 17, 0, 1)
+					ZEDX_ONE_GS_VI_PORT(2, 18, 0, 2)
+					ZEDX_ONE_GS_VI_PORT(3, 19, 0, 3)
+					ZEDX_ONE_GS_VI_PORT(4, 20, 0, 5)
+					ZEDX_ONE_GS_VI_PORT(5, 21, 2, 5)
+					ZEDX_ONE_GS_VI_PORT(6, 22, 0, 4)
+					ZEDX_ONE_GS_VI_PORT(7, 23, 2, 4)
+				};
+			};
+
+			BOARD_GPIOS_SET
+
+			tegra-camera-platform {
+				compatible = "nvidia, tegra-camera-platform";
+				/* 6 active bricks (A-D on J26, G/E on J27) x 2 lanes. */
+				num_csi_lanes = <12>;
+				max_lane_speed = <2000000>;
+				min_bits_per_pixel = <10>;
+				vi_peak_byte_per_pixel = <2>;
+				vi_bw_margin_pct = <25>;
+				isp_peak_byte_per_pixel = <5>;
+				isp_bw_margin_pct = <25>;
+				modules {
+					/* All modules carry the badge "zedx_ar0234": both the
+					 * ZED X stereo pairs and the ZED X One GS use the same
+					 * AR0234 sensor (verified in SL's sl_max9295.c: the
+					 * "zedonegs" model maps to the AR0234 serializer
+					 * tables), so zedx_ar0234.nito is the correct tuning
+					 * for both. T264/R39.2 resolves third-party NITO by
+					 * exact DT-badge <-> nito-header-badge match. The
+					 * ZED X One 4K (IMX678, driver sl_zedxone_uhd, nito
+					 * zedx_imx678.nito) is a different camera and is not
+					 * covered by this overlay.
+					 * NOTE: stereo pairs sharing one badge cannot be
+					 * told apart by the ZED SDK; revisit (per-pair
+					 * nitos) before shipping multi-ZED rigs. */
+					ZEDX_CAMERA_MODULE(100, "zedx_ar0234", "frontleft", ZEDX_DEVNAME_LEFT0, ZEDX_PROC_LEFT0)
+					ZEDX_CAMERA_MODULE(101, "zedx_ar0234", "frontright", ZEDX_DEVNAME_RIGHT0, ZEDX_PROC_RIGHT0)
+					ZEDX_CAMERA_MODULE(102, "zedx_ar0234", "frontleft", ZEDX_DEVNAME_LEFT1, ZEDX_PROC_LEFT1)
+					ZEDX_CAMERA_MODULE(103, "zedx_ar0234", "frontright", ZEDX_DEVNAME_RIGHT1, ZEDX_PROC_RIGHT1)
+					ZEDX_CAMERA_MODULE(104, "zedx_ar0234", "rearleft", ZEDX_DEVNAME_LEFT2, ZEDX_PROC_LEFT2)
+					ZEDX_CAMERA_MODULE(105, "zedx_ar0234", "rearright", ZEDX_DEVNAME_RIGHT2, ZEDX_PROC_RIGHT2)
+					ZEDX_CAMERA_MODULE(106, "zedx_ar0234", "rearleft", ZEDX_DEVNAME_LEFT3, ZEDX_PROC_LEFT3)
+					ZEDX_CAMERA_MODULE(107, "zedx_ar0234", "rearright", ZEDX_DEVNAME_RIGHT3, ZEDX_PROC_RIGHT3)
+					ZEDX_CAMERA_MODULE(108, "zedx_ar0234", "front", ZEDX_DEVNAME_ONE_GS0, ZEDX_PROC_ONE_GS0)
+					ZEDX_CAMERA_MODULE(109, "zedx_ar0234", "front", ZEDX_DEVNAME_ONE_GS1, ZEDX_PROC_ONE_GS1)
+					ZEDX_CAMERA_MODULE(110, "zedx_ar0234", "rear", ZEDX_DEVNAME_ONE_GS2, ZEDX_PROC_ONE_GS2)
+					ZEDX_CAMERA_MODULE(111, "zedx_ar0234", "rear", ZEDX_DEVNAME_ONE_GS3, ZEDX_PROC_ONE_GS3)
+					ZEDX_CAMERA_MODULE(112, "zedx_ar0234", "rearleft", ZEDX_DEVNAME_LEFT4, ZEDX_PROC_LEFT4)
+					ZEDX_CAMERA_MODULE(113, "zedx_ar0234", "rearright", ZEDX_DEVNAME_RIGHT4, ZEDX_PROC_RIGHT4)
+					ZEDX_CAMERA_MODULE(114, "zedx_ar0234", "rearleft", ZEDX_DEVNAME_LEFT5, ZEDX_PROC_LEFT5)
+					ZEDX_CAMERA_MODULE(115, "zedx_ar0234", "rearright", ZEDX_DEVNAME_RIGHT5, ZEDX_PROC_RIGHT5)
+					ZEDX_CAMERA_MODULE(116, "zedx_ar0234", "rearleft", ZEDX_DEVNAME_LEFT6, ZEDX_PROC_LEFT6)
+					ZEDX_CAMERA_MODULE(117, "zedx_ar0234", "rearright", ZEDX_DEVNAME_RIGHT6, ZEDX_PROC_RIGHT6)
+					ZEDX_CAMERA_MODULE(118, "zedx_ar0234", "rearleft", ZEDX_DEVNAME_LEFT7, ZEDX_PROC_LEFT7)
+					ZEDX_CAMERA_MODULE(119, "zedx_ar0234", "rearright", ZEDX_DEVNAME_RIGHT7, ZEDX_PROC_RIGHT7)
+					ZEDX_CAMERA_MODULE(120, "zedx_ar0234", "rear", ZEDX_DEVNAME_ONE_GS4, ZEDX_PROC_ONE_GS4)
+					ZEDX_CAMERA_MODULE(121, "zedx_ar0234", "rear", ZEDX_DEVNAME_ONE_GS5, ZEDX_PROC_ONE_GS5)
+					ZEDX_CAMERA_MODULE(122, "zedx_ar0234", "rear", ZEDX_DEVNAME_ONE_GS6, ZEDX_PROC_ONE_GS6)
+					ZEDX_CAMERA_MODULE(123, "zedx_ar0234", "rear", ZEDX_DEVNAME_ONE_GS7, ZEDX_PROC_ONE_GS7)
+				};
+			};
+
+			bus@0 {
+				BOARD_GPIO_SETUP
+
+				/* ---- Deserializer #0: J26 board, i2c@c610000 (bus 3),
+				 * GMSL links 0-3, bricks A-D ---- */
+				TEGRA_ZEDX_GMSL_I2C {
+					#address-cells = <1>;
+					#size-cells = <0>;
+
+					max96712_a@29 {
+						compatible = "stereolabs,sl_max96712";
+						reg = <0x29>;
+						channel = "a";
+						/* MAX96712 PWDN = CAM0_PWDN, hogged high above */
+						pwr-gpio = ZEDX_DSER_PWR_GPIO;
+						status = "okay";
+
+						camera-serializers = <
+							/* GMSL 0: ZED X (id=0) OR ZED X One GS (id=4) */
+							&zedx_ser0
+							&zedxone_gs_ser0
+							/* GMSL 1: ZED X (id=1) OR ZED X One GS (id=5) */
+							&zedx_ser1
+							&zedxone_gs_ser1
+							/* GMSL 2: ZED X (id=2) OR ZED X One GS (id=6) */
+							&zedx_ser2
+							&zedxone_gs_ser2
+							/* GMSL 3: ZED X (id=3) OR ZED X One GS (id=7) */
+							&zedx_ser3
+							&zedxone_gs_ser3
+						>;
+					};
+
+					bmi088_a: bmi088_a@3b {
+						compatible = "bmi,bmi088";
+						reg = <0x3b>;
+						accel_i2c_addr = <0x3c>;
+						accel_matrix = [01 00 00 00 01 00 00 00 01];
+						gyro_matrix = [01 00 00 00 01 00 00 00 01];
+					};
+
+					bmi088_b: bmi088_b@4b {
+						compatible = "bmi,bmi088";
+						reg = <0x4b>;
+						accel_i2c_addr = <0x4c>;
+						accel_matrix = [01 00 00 00 01 00 00 00 01];
+						gyro_matrix = [01 00 00 00 01 00 00 00 01];
+					};
+
+					/* Per-link IMU host-side aliases (GMSL 2/3). Each
+					 * serializer references its own node twice so the
+					 * first/second camera on this I2C segment both resolve
+					 * to the same, link-unique address. */
+					bmi088_e: bmi088_e@5b {
+						compatible = "bmi,bmi088";
+						reg = <0x5b>;
+						accel_i2c_addr = <0x5c>;
+						accel_matrix = [01 00 00 00 01 00 00 00 01];
+						gyro_matrix = [01 00 00 00 01 00 00 00 01];
+					};
+
+					bmi088_f: bmi088_f@6b {
+						compatible = "bmi,bmi088";
+						reg = <0x6b>;
+						accel_i2c_addr = <0x6c>;
+						accel_matrix = [01 00 00 00 01 00 00 00 01];
+						gyro_matrix = [01 00 00 00 01 00 00 00 01];
+					};
+
+					/* ---- GMSL 0: opt-csi "e" -> CSI_0 -> brick A / stream 0 ---- */
+ZEDX_STEREO_SENSOR(left,0,28,0x28,"video0","ZED_CAM0",1,"a","0",0,"serial_a","0",0,"e",0,0)
+ZEDX_STEREO_SENSOR(right,0,20,0x20,"video1","ZED_CAM0",2,"a","0",1,"serial_a","0",0,"e",1,0)
+ZEDX_ONE_GS_SENSOR(0,10,0x10,"video16","ZEDXONE_CAM0","a","4",0,"serial_a","0",0,"e",0)
+
+					/* ---- GMSL 1: opt-csi "f" -> CSI_1 -> brick B / stream 1 ---- */
+ZEDX_STEREO_SENSOR(left,1,38,0x38,"video2","ZED_CAM1",1,"a","1",0,"serial_b","0",1,"f",2,0)
+ZEDX_STEREO_SENSOR(right,1,30,0x30,"video3","ZED_CAM1",2,"a","1",1,"serial_b","0",1,"f",3,0)
+ZEDX_ONE_GS_SENSOR(1,11,0x11,"video17","ZEDXONE_CAM1","a","5",0,"serial_b","0",1,"f",0)
+
+					/* ---- GMSL 2: opt-csi "c" -> CSI_2 -> brick C / stream 2 ---- */
+ZEDX_STEREO_SENSOR(left,2,48,0x48,"video4","ZED_CAM2",1,"a","2",0,"serial_c","0",2,"c",4,0)
+ZEDX_STEREO_SENSOR(right,2,40,0x40,"video5","ZED_CAM2",2,"a","2",1,"serial_c","0",2,"c",5,0)
+ZEDX_ONE_GS_SENSOR(2,12,0x12,"video18","ZEDXONE_CAM2","a","6",0,"serial_c","0",2,"c",0)
+
+					/* ---- GMSL 3: opt-csi "d" -> CSI_3 -> brick D / stream 3 ---- */
+ZEDX_STEREO_SENSOR(left,3,14,0x14,"video6","ZED_CAM3",1,"a","3",0,"serial_d","0",3,"d",6,0)
+ZEDX_STEREO_SENSOR(right,3,41,0x41,"video7","ZED_CAM3",2,"a","3",1,"serial_d","0",3,"d",7,0)
+ZEDX_ONE_GS_SENSOR(3,13,0x13,"video19","ZEDXONE_CAM3","a","7",0,"serial_d","0",3,"d",0)
+
+					/* ---- serializers ---- */
+					ZEDX_SERIALIZER(zedx, 0, 62, 0x62, "a", "0", "zedx", <&zedx_left0 &zedx_right0>, bmi088_a)
+					ZEDX_SERIALIZER(zedxone_gs, 0, 66, 0x66, "a", "4", "zedonegs", <&zedxone_gs0>, bmi088_a)
+					ZEDX_SERIALIZER(zedx, 1, 63, 0x63, "a", "1", "zedx", <&zedx_left1 &zedx_right1>, bmi088_b)
+					ZEDX_SERIALIZER(zedxone_gs, 1, 67, 0x67, "a", "5", "zedonegs", <&zedxone_gs1>, bmi088_b)
+					ZEDX_SERIALIZER(zedx, 2, 64, 0x64, "a", "2", "zedx", <&zedx_left2 &zedx_right2>, bmi088_e)
+					/* Keep serializer aliases clear of the remote BMI088 gyro
+					 * addresses (0x68/0x69): binding a serializer client at
+					 * either address makes the max9295 driver probe the gyro
+					 * as if it were a serializer. */
+					ZEDX_SERIALIZER(zedxone_gs, 2, 6a, 0x6a, "a", "6", "zedonegs", <&zedxone_gs2>, bmi088_e)
+					ZEDX_SERIALIZER(zedx, 3, 65, 0x65, "a", "3", "zedx", <&zedx_left3 &zedx_right3>, bmi088_f)
+					ZEDX_SERIALIZER(zedxone_gs, 3, 6d, 0x6d, "a", "7", "zedonegs", <&zedxone_gs3>, bmi088_f)
+
+				};
+
+				/* ---- Deserializer #1: J27 board, i2c@810c6a0000 (bus 9),
+				 * GMSL links 4-7, bricks G (links 4/5) and E (links 6/7) ---- */
+				TEGRA_ZEDX_GMSL_I2C_1 {
+					status = "okay";
+					#address-cells = <1>;
+					#size-cells = <0>;
+
+					max96712_b@29 {
+						compatible = "stereolabs,sl_max96712";
+						reg = <0x29>;
+						channel = "b";
+						/* MAX96712 PWDN = CAM2_PWDN, hogged high above */
+						pwr-gpio = ZEDX_DSER_B_PWR_GPIO;
+						status = "okay";
+
+						camera-serializers = <
+							/* GMSL 4: ZED X (id=8) OR ZED X One GS (id=12) */
+							&zedx_ser4
+							&zedxone_gs_ser4
+							/* GMSL 5: ZED X (id=9) OR ZED X One GS (id=13) */
+							&zedx_ser5
+							&zedxone_gs_ser5
+							/* GMSL 6: ZED X (id=10) OR ZED X One GS (id=14) */
+							&zedx_ser6
+							&zedxone_gs_ser6
+							/* GMSL 7: ZED X (id=11) OR ZED X One GS (id=15) */
+							&zedx_ser7
+							&zedxone_gs_ser7
+						>;
+					};
+
+					bmi088_c: bmi088_c@3b {
+						compatible = "bmi,bmi088";
+						reg = <0x3b>;
+						accel_i2c_addr = <0x3c>;
+						accel_matrix = [01 00 00 00 01 00 00 00 01];
+						gyro_matrix = [01 00 00 00 01 00 00 00 01];
+					};
+
+					bmi088_d: bmi088_d@4b {
+						compatible = "bmi,bmi088";
+						reg = <0x4b>;
+						accel_i2c_addr = <0x4c>;
+						accel_matrix = [01 00 00 00 01 00 00 00 01];
+						gyro_matrix = [01 00 00 00 01 00 00 00 01];
+					};
+
+					/* Per-link IMU host-side aliases (GMSL 6/7) — see the
+					 * deserializer #0 note above. Both ZED X One GS cameras
+					 * on links 6/7 get their own SPSC ring buffer this way
+					 * (fixes "Failed to mmap ring buffer: Device or
+					 * resource busy"). */
+					bmi088_g: bmi088_g@5b {
+						compatible = "bmi,bmi088";
+						reg = <0x5b>;
+						accel_i2c_addr = <0x5c>;
+						accel_matrix = [01 00 00 00 01 00 00 00 01];
+						gyro_matrix = [01 00 00 00 01 00 00 00 01];
+					};
+
+					bmi088_h: bmi088_h@6b {
+						compatible = "bmi,bmi088";
+						reg = <0x6b>;
+						accel_i2c_addr = <0x6c>;
+						accel_matrix = [01 00 00 00 01 00 00 00 01];
+						gyro_matrix = [01 00 00 00 01 00 00 00 01];
+					};
+
+					/* ---- GMSL 4: opt-csi "c" -> CSI_6 -> serial_g / VI port 5 / NVCSI port G, VC0/1 ---- */
+ZEDX_STEREO_SENSOR(left,4,28,0x28,"video8","ZED_CAM4",1,"b","8",0,"serial_g","0",5,"c",8,0)
+ZEDX_STEREO_SENSOR(right,4,20,0x20,"video9","ZED_CAM4",2,"b","8",1,"serial_g","0",5,"c",9,0)
+ZEDX_ONE_GS_SENSOR(4,10,0x10,"video20","ZEDXONE_CAM4","b","12",0,"serial_g","0",5,"c",0)
+
+					/* ---- GMSL 5: opt-csi "c" -> CSI_6 -> serial_g / VI port 5 / NVCSI port G, VC2/3 ---- */
+ZEDX_STEREO_SENSOR(left,5,38,0x38,"video10","ZED_CAM5",1,"b","9",2,"serial_g","0",5,"c",10,0)
+ZEDX_STEREO_SENSOR(right,5,30,0x30,"video11","ZED_CAM5",2,"b","9",3,"serial_g","0",5,"c",11,0)
+ZEDX_ONE_GS_SENSOR(5,11,0x11,"video21","ZEDXONE_CAM5","b","13",2,"serial_g","0",5,"c",0)
+
+					/* ---- GMSL 6: opt-csi "e" -> CSI_4 -> serial_e / VI port 4 / NVCSI port E, VC0/1 ---- */
+ZEDX_STEREO_SENSOR(left,6,48,0x48,"video12","ZED_CAM6",1,"b","10",0,"serial_e","0",4,"e",12,0)
+ZEDX_STEREO_SENSOR(right,6,40,0x40,"video13","ZED_CAM6",2,"b","10",1,"serial_e","0",4,"e",13,0)
+ZEDX_ONE_GS_SENSOR(6,12,0x12,"video22","ZEDXONE_CAM6","b","14",0,"serial_e","0",4,"e",0)
+
+					/* ---- GMSL 7: opt-csi "e" -> CSI_4 -> serial_e / VI port 4 / NVCSI port E, VC2/3 ---- */
+ZEDX_STEREO_SENSOR(left,7,14,0x14,"video14","ZED_CAM7",1,"b","11",2,"serial_e","0",4,"e",14,0)
+ZEDX_STEREO_SENSOR(right,7,41,0x41,"video15","ZED_CAM7",2,"b","11",3,"serial_e","0",4,"e",15,0)
+ZEDX_ONE_GS_SENSOR(7,13,0x13,"video23","ZEDXONE_CAM7","b","15",2,"serial_e","0",4,"e",0)
+
+					/* ---- serializers ---- */
+					ZEDX_SERIALIZER(zedx, 4, 62, 0x62, "b", "8", "zedx", <&zedx_left4 &zedx_right4>, bmi088_c)
+					ZEDX_SERIALIZER(zedxone_gs, 4, 66, 0x66, "b", "12", "zedonegs", <&zedxone_gs4>, bmi088_c)
+					ZEDX_SERIALIZER(zedx, 5, 63, 0x63, "b", "9", "zedx", <&zedx_left5 &zedx_right5>, bmi088_d)
+					ZEDX_SERIALIZER(zedxone_gs, 5, 67, 0x67, "b", "13", "zedonegs", <&zedxone_gs5>, bmi088_d)
+					ZEDX_SERIALIZER(zedx, 6, 64, 0x64, "b", "10", "zedx", <&zedx_left6 &zedx_right6>, bmi088_g)
+					/* See deserializer #0 note above: 0x68/0x69 are physical
+					 * IMU addresses. */
+					ZEDX_SERIALIZER(zedxone_gs, 6, 6a, 0x6a, "b", "14", "zedonegs", <&zedxone_gs6>, bmi088_g)
+					ZEDX_SERIALIZER(zedx, 7, 65, 0x65, "b", "11", "zedx", <&zedx_left7 &zedx_right7>, bmi088_h)
+					ZEDX_SERIALIZER(zedxone_gs, 7, 6d, 0x6d, "b", "15", "zedonegs", <&zedxone_gs7>, bmi088_h)
+				};
+
+				host1x@8181200000 {
+					nvcsi@8188000000 {
+						status = "okay";
+						num-channels = <24>;
+						#address-cells = <1>;
+						#size-cells = <0>;
+
+						/* NVCSI channel port-index = physical brick id
+						 * (0-7, A-H).  E/F share VI stream 4, G/H share
+						 * VI stream 5. */
+						/* link 0: brick A */
+						ZEDX_CSI_CHANNEL(0, 0, 0)
+						ZEDX_CSI_CHANNEL(1, 1, 0)
+						/* link 1: brick B */
+						ZEDX_CSI_CHANNEL(2, 2, 1)
+						ZEDX_CSI_CHANNEL(3, 3, 1)
+						/* link 2: brick C */
+						ZEDX_CSI_CHANNEL(4, 4, 2)
+						ZEDX_CSI_CHANNEL(5, 5, 2)
+						/* link 3: brick D */
+						ZEDX_CSI_CHANNEL(6, 6, 3)
+						ZEDX_CSI_CHANNEL(7, 7, 3)
+						/* link 4: brick G */
+						ZEDX_CSI_CHANNEL(8, 8, 6)
+						ZEDX_CSI_CHANNEL(9, 9, 6)
+						/* link 5: brick G */
+						ZEDX_CSI_CHANNEL(10, 10, 6)
+						ZEDX_CSI_CHANNEL(11, 11, 6)
+						/* link 6: brick E */
+						ZEDX_CSI_CHANNEL(12, 12, 4)
+						ZEDX_CSI_CHANNEL(13, 13, 4)
+						/* link 7: brick E */
+						ZEDX_CSI_CHANNEL(14, 14, 4)
+						ZEDX_CSI_CHANNEL(15, 15, 4)
+
+						/* Monocular channels (same brick as the stereo
+						 * pair on that link). */
+						ZEDX_ONE_GS_CSI_CHANNEL(0, 16, 0)
+						ZEDX_ONE_GS_CSI_CHANNEL(1, 17, 1)
+						ZEDX_ONE_GS_CSI_CHANNEL(2, 18, 2)
+						ZEDX_ONE_GS_CSI_CHANNEL(3, 19, 3)
+						ZEDX_ONE_GS_CSI_CHANNEL(4, 20, 6)
+						ZEDX_ONE_GS_CSI_CHANNEL(5, 21, 6)
+						ZEDX_ONE_GS_CSI_CHANNEL(6, 22, 4)
+						ZEDX_ONE_GS_CSI_CHANNEL(7, 23, 4)
+					};
+				};
+			};
+		};
+	};
+};
