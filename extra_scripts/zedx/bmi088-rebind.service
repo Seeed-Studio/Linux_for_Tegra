@@ -1,0 +1,14 @@
+[Unit]
+Description=Rebind bmi088 IMU nodes after GMSL links settle
+# One GS 的 GMSL 链路在 driver_zed_loader/ZEDX_Daemon insmod bmi088 时往往
+# 尚未锁定, 7-003b/7-006b probe 失败后 i2c core 不会重试, 导致 One GS 的
+# SPSC 设备缺失、ZED SDK 报 CAMERA MOTION SENSORS NOT DETECTED。
+# 链路稳定后重载一次 bmi088 即可全部绑定 (实测 2026-09-23, jetson-test)。
+After=zed_x_daemon.service IMU_Daemon.service driver_zed_loader.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'sleep 8; modprobe -r bmi088 2>/dev/null; modprobe bmi088; logger -t bmi088-rebind bound: $(ls /sys/bus/i2c/drivers/bmi088/ | grep -c 7-)'
+
+[Install]
+WantedBy=multi-user.target

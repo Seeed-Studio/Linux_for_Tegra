@@ -1,0 +1,515 @@
+#!/bin/bash
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: LicenseRef-NvidiaProprietary
+#
+# NVIDIA CORPORATION, its affiliates and licensors retain all intellectual
+# property and proprietary rights in and to this material, related
+# documentation and any modifications thereto. Any use, reproduction,
+# disclosure or distribution of this material and related documentation
+# without an express license agreement from NVIDIA CORPORATION or
+# its affiliates is strictly prohibited.
+#
+# Board configuration arrays and name mapping functions
+
+# When create image, user may flash device with symlink board
+# config name or orignal/legacy name, so the nv_boot_control.conf
+# may have different board name informaton.
+# Unify it to "jetson-*"
+
+# Make sure to put the unify_name in the first line in the table.
+
+#===============================================================================
+# T23x Board Configurations
+#===============================================================================
+
+jetson_agx_orin_devkit=(
+	"unify_name=jetson-agx-orin-devkit"
+	"orig_name=p3737-0000-p3701-0000"
+)
+
+jetson_agx_orin_devkit_super=(
+	"unify_name=jetson-agx-orin-devkit-super"
+	"orig_name=p3737-0000-p3701-0000-super"
+)
+
+jetson_agx_orin_devkit_super_maxn=(
+	"unify_name=jetson-agx-orin-devkit-super-maxn"
+	"orig_name=p3737-0000-p3701-0000-super-maxn"
+)
+
+holoscan_devkit=(
+	"unify_name=holoscan-devkit"
+	"orig_name=p3711-0000-p3701-0002"
+)
+
+jetson_orin_nano_devkit=(
+	"unify_name=jetson-orin-nano-devkit"
+	"orig_name=jetson-orin-nano-devkit-nvme"
+	"orig_name=p3768-0000-p3767-0000-a0"
+	"orig_name=p3768-0000-p3767-0000-a0-nvme"
+)
+
+jetson_orin_nanoe8gb_devkit=(
+	"unify_name=jetson-orin-nanoe8gb-devkit"
+	"orig_name=jetson-orin-nanoe8gb-devkit-nvme"
+	"orig_name=p3768-0000-p3767-0000-a0-nanoe8gb"
+	"orig_name=p3768-0000-p3767-0000-a0-nanoe8gb-nvme"
+)
+
+jetson_orin_nano_devkit_super=(
+	"unify_name=jetson-orin-nano-devkit-super"
+	"orig_name=jetson-orin-nano-devkit-super-nvme"
+	"orig_name=p3768-0000-p3767-0000-super"
+	"orig_name=p3768-0000-p3767-0000-super-nvme"
+)
+
+jetson_orin_nanoe8gb_devkit_super=(
+	"unify_name=jetson-orin-nanoe8gb-devkit-super"
+	"orig_name=jetson-orin-nanoe8gb-devkit-super-nvme"
+	"orig_name=p3768-0000-p3767-0000-a0-nanoe8gb-super"
+	"orig_name=p3768-0000-p3767-0000-a0-nanoe8gb-super-nvme"
+)
+
+jetson_orin_nano_devkit_super_maxn=(
+	"unify_name=jetson-orin-nano-devkit-super-maxn"
+	"orig_name=jetson-orin-nano-devkit-super-maxn-nvme"
+	"orig_name=p3768-0000-p3767-0000-super-maxn"
+	"orig_name=p3768-0000-p3767-0000-super-maxn-nvme"
+)
+
+igx_orin_devkit=(
+	"unify_name=igx-orin-devkit"
+)
+
+igx_orin_safety=(
+	"unify_name=igx-orin-safety"
+	"orig_name=p3740-0002+p3701-0008-safety"
+	"orig_name=p3740-0002-p3701-0008-safety-baseos"
+)
+
+jetson_agx_orin_devkit_maxn=(
+	"unify_name=jetson-agx-orin-devkit-maxn"
+	"orig_name=p3737-0000-p3701-0000-maxn"
+)
+
+jetson_agx_orin_devkit_industrial=(
+	"unify_name=jetson-agx-orin-devkit-industrial"
+	"orig_name=p3737-0000-p3701-0008"
+)
+
+jetson_agx_orin_devkit_industrial_maxn=(
+	"unify_name=jetson-agx-orin-devkit-industrial-maxn"
+	"orig_name=p3737-0000-p3701-0008-maxn"
+)
+
+# Seeed carrier boards: JP5.x board names are different from JP6+ ones
+reserver_industrial_orin_j401=(
+	"unify_name=reserver-industrial-orin-j401"
+	"orig_name=reserver-orin-industrial"
+)
+
+recomputer_industrial_orin_j401=(
+	"unify_name=recomputer-industrial-orin-j401"
+	"orig_name=recomputer-orin-industrial"
+)
+
+t23x_board_conf=(
+	"board_conf=jetson_agx_orin_devkit"
+	"board_conf=jetson_agx_orin_devkit_super"
+	"board_conf=jetson_agx_orin_devkit_super_maxn"
+	"board_conf=holoscan_devkit"
+	"board_conf=jetson_orin_nano_devkit"
+	"board_conf=jetson_orin_nanoe8gb_devkit"
+	"board_conf=jetson_orin_nano_devkit_super"
+	"board_conf=jetson_orin_nanoe8gb_devkit_super"
+	"board_conf=jetson_orin_nano_devkit_super_maxn"
+	"board_conf=igx_orin_devkit"
+	"board_conf=igx_orin_safety"
+	"board_conf=jetson_agx_orin_devkit_maxn"
+	"board_conf=jetson_agx_orin_devkit_industrial"
+	"board_conf=jetson_agx_orin_devkit_industrial_maxn"
+	"board_conf=reserver_industrial_orin_j401"
+	"board_conf=recomputer_industrial_orin_j401"
+)
+
+#===============================================================================
+# T26x Board Configurations
+#===============================================================================
+
+jetson_agx_thor_devkit=(
+	"unify_name=jetson-agx-thor-devkit"
+	"orig_name=p3834-0008-p4071-0000-nvme"
+)
+
+jetson_agx_thor_t4000=(
+	"unify_name=jetson-agx-thor-t4000"
+	"orig_name=p3834-0000-p4071-0000-nvme"
+)
+
+igx_thor_devkit=(
+	"unify_name=igx-thor-devkit"
+	"orig_name=p3834-0008-p3740-xxxx-nvme"
+)
+
+igx_thor_devkit_mini=(
+	"unify_name=igx-thor-devkit-mini"
+	"orig_name=p3834-0008-p4071-0008-nvme"
+)
+
+igx_thor_devkit_safety=(
+	"unify_name=igx-thor-devkit-safety"
+	"orig_name=p3834-0008-p3740-xxxx-nv-safety"
+)
+
+igx_thor_devkit_mini_safety=(
+	"unify_name=igx-thor-devkit-mini-safety"
+	"orig_name=p3834-0008-p4071-0008-nv-safety"
+)
+
+t26x_board_conf=(
+	"board_conf=jetson_agx_thor_devkit"
+	"board_conf=jetson_agx_thor_t4000"
+	"board_conf=igx_thor_devkit"
+	"board_conf=igx_thor_devkit_mini"
+	"board_conf=igx_thor_devkit_safety"
+	"board_conf=igx_thor_devkit_mini_safety"
+)
+
+#===============================================================================
+# Board Name Mapping Functions
+#===============================================================================
+
+orig_name=""
+unify_name=""
+comp_board=""
+
+compatible_board_name() {
+	local boards=("${!1}")
+	local board_name="$2"
+
+	orig_name=""
+	unify_name=""
+
+	for i in "${!boards[@]}"; do
+		eval "${boards[$i]}"
+
+		if [[ "${i}" == "0" ]]; then
+			# get the unify_name in first loop
+			# check if the board_name is the unify_name
+			if [[ "${board_name}" == "${unify_name}" ]]; then
+				comp_board="${unify_name}"
+				break;
+			fi
+
+			continue
+		fi
+
+		# get the orig_name in next loops.
+		# change the orig_name to unify_name for comp_board
+		if [[ "${board_name}" == "${orig_name}" ]]; then
+			comp_board="${unify_name}"
+			break
+		fi
+	done
+}
+
+generate_compatible_board_name () {
+	local confs=("${!1}")
+	local orig_board_name=${2}
+
+	for i in "${!confs[@]}"; do
+		eval "${confs[$i]}"
+		compatible_board_name "${board_conf}"[@] "${orig_board_name}"
+		if [[ "${comp_board}" != "" ]]; then
+			break;
+		fi
+	done
+
+	# cannot get compatible board name, use original board name.
+	if [[ "${comp_board}" == "" ]]; then
+		echo "Warning: Cannot get compatible board name."
+		comp_board="${orig_board_name}"
+	fi
+}
+
+#===============================================================================
+# Spec Parsing and Generation Functions
+#===============================================================================
+
+board_id=""
+board_ver=""
+board_sku=""
+board_rev=""
+board_fuselevel=""
+chip_rev=""
+compatible_spec=""
+
+# Parse all fields in spec, and return all of them:
+# ${BOARDID}-${FAB}-${BOARDSKU}-${BOARDREV}-${fuselevel}-${chiprev}-${target_board}-${target_rootdev}
+parse_spec_info() {
+	local _spec="${1}"
+	local _board_id="${2}"
+	local _board_ver="${3}"
+	local _board_sku="${4}"
+	local _board_rev="${5}"
+	local _board_fuselevel="${6}"
+	local _chip_rev="${7}"
+	local _target_board="${8}"
+	local _target_rootdev="${9}"
+
+	local _id
+	_id=$( echo "${_spec}" | awk -F"-" '{print $1}' )
+	local _ver
+	_ver=$( echo "${_spec}" | awk -F"-" '{print $2}' )
+	local _sku
+	_sku=$( echo "${_spec}" | awk -F"-" '{print $3}' )
+	local _rev
+	_rev=$( echo "${_spec}" | awk -F"-" '{print $4}' )
+	local _fuselevel
+	_fuselevel=$( echo "${_spec}" | awk -F"-" '{print $5}' )
+	local _cp_rev
+	_cp_rev=$( echo "${_spec}" | awk -F"-" '{print $6}' )
+
+	local tmp_spec
+	tmp_spec="${_id}-${_ver}-${_sku}-${_rev}-${_fuselevel}-${_cp_rev}"
+	local boot_info
+	boot_info=${_spec//"${tmp_spec}-"/}
+	local count
+	count=$( echo "${boot_info}" | awk '{print split($0,a,"-");}' );
+	local _rootdev
+	_rootdev=$( echo "${boot_info}" | awk '{split($0,a,"-"); print a['${count}']}' );
+
+	local _board
+	if [ "${_rootdev}" != "" ]; then
+		_board=${boot_info//"-${_rootdev}"/}
+	else
+		_board=${boot_info%?}
+	fi
+
+	# Return all fields of spec
+	eval "${_board_id}=${_id}"
+	eval "${_board_ver}=${_ver}"
+	eval "${_board_sku}=${_sku}"
+	eval "${_board_rev}=${_rev}"
+	eval "${_board_fuselevel}=${_fuselevel}"
+	eval "${_chip_rev}=${_cp_rev}"
+	eval "${_target_board}=${_board}"
+	eval "${_target_rootdev}=${_rootdev}"
+}
+
+#===============================================================================
+# Board-Specific Spec Update Functions
+#===============================================================================
+
+update_jetson_agx_orin_spec () {
+	if [[ "${board_sku}" == "0000" ]]; then
+		if [[ "${board_ver}" == "000" || "${board_ver}" == "TS"* || "${board_ver}" == "EB"*
+			|| ($((board_ver)) -gt 0 && $((board_ver)) -lt 300) ]]; then
+			board_ver="000"
+		else
+			board_ver="300"
+		fi
+	elif [[ "${board_sku}" == "0004" || "${board_sku}" == "0005" || "${board_sku}" == "0008" ]]; then
+		board_ver=""
+	fi
+
+	board_rev=""
+	chip_rev=""
+}
+
+update_jetson_orin_nano_spec () {
+	if [[ "${board_sku}" == "0000" || "${board_sku}" == "0002" ]]; then
+		if [[ "${board_ver}" != "TS"* && "${board_ver}" != "EB"* ]]; then
+			board_ver="000"
+		fi
+	else
+		board_ver=""
+	fi
+	board_rev=""
+	chip_rev=""
+}
+
+update_jetson_agx_thor_spec () {
+	if [[ "${board_sku}" == "0008" ]]; then
+		if [[ "${board_ver}" =~ ^[0-9]+$ && "${board_ver}" -gt 400 ]] || \
+		   [[ "${board_ver}" =~ ^EB([9-9][0-9]*|[1-9][0-9]+)$ ]] || \
+		   [[ "${board_ver}" =~ ^TS([5-9][0-9]*|[1-9][0-9]+)$ ]] || \
+		   [[ "${board_ver}" =~ ^RC([2-9]|[1-9][0-9]+)$ ]]; then
+			board_ver="401"
+		else
+			board_ver="000"
+		fi
+	else
+		board_ver=""
+	fi
+	board_rev=""
+	chip_rev=""
+}
+
+generate_compatible_spec_info () {
+	local spec_str=${1}
+	local target_board
+	local target_rootdev
+
+	parse_spec_info "${spec_str}" "board_id" "board_ver" "board_sku" "board_rev" \
+			"board_fuselevel" "chip_rev" "target_board" "target_rootdev"
+
+	case "${chipid}" in
+		0x23)
+			generate_compatible_board_name t23x_board_conf[@] "${target_board}"
+			;;
+		0x26)
+			generate_compatible_board_name t26x_board_conf[@] "${target_board}"
+			;;
+		*)
+			echo "Error: Unrecognized chip ID: ${chipid}."
+			echo "Exiting..."
+			exit 1
+	esac
+
+	case "${board_id}" in
+		3701)
+			# Jetson-agx-orin
+			update_jetson_agx_orin_spec
+		;;
+		3767)
+			# Jetson-Orin-Nano
+			update_jetson_orin_nano_spec
+		;;
+		3834)
+			# Jetson-AGX-Thor
+			update_jetson_agx_thor_spec
+		;;
+		*)
+			echo "Warning: Unsupported board ID: ${board_id}. Using tnspec as compatible spec."
+	esac
+
+	compatible_spec="${board_id}-${board_ver}-${board_sku}-${board_rev}-${board_fuselevel}-${chip_rev}-${comp_board}-"
+	echo "${compatible_spec}"
+}
+
+#===============================================================================
+# EEPROM Board Info Functions
+#===============================================================================
+
+# Read board_id, board_sku, board_ver and board_rev from EEPROM
+read_eeprom_board_info () {
+	local i2c=0
+	local pn
+	local val
+	local ret
+
+	# Get i2c controller and slave address based on chip id,
+	# slave address is fixed to 0x50
+	case ${chipid} in
+		0x23)
+			i2c=0
+			;;
+		0x26)
+			i2c=1
+			;;
+		*)
+			echo "Error: Unrecognized chip ID: ${chipid}."
+			exit 1
+			;;
+	esac
+
+	# Read product part number from EEPROM address 25 to 41.
+	# if read EEPROM failed return 1
+	for reg in {25..41}
+	do
+		val=$(i2cget -f -y "${i2c}" 0x50 "${reg}")
+		ret=$?
+		if [ ${ret} -ne 0 ]; then
+			echo "Warning: Read i2c-${i2c} slave addr: 0x50 failed."
+			return 1
+		fi
+		pn+=$(echo "${val}" | xxd -r)
+	done
+
+	# Parse board info
+	board_id=${pn:0:4}
+	board_sku=${pn:5:4}
+	board_ver=${pn:10:3}
+	board_rev=${pn:14:3}
+	return 0
+}
+
+# Generate board_spec by combining info from EEPROM and TNSPEC
+# Return generated board_spec
+generate_board_spec() {
+	local tnspec="${1}"
+	local board_spec_gen="${2}"
+
+	local tnspec_id
+	local tnspec_ver
+	local tnspec_sku
+	local tnspec_rev
+	local tnspec_fuselevel
+	local tnspec_chip_rev
+	local tnspec_board
+	local tnspec_rootdev
+
+	# Get spec info from TNSPEC
+	parse_spec_info "${tnspec}" "tnspec_id" "tnspec_ver" "tnspec_sku" "tnspec_rev" \
+					"tnspec_fuselevel" "tnspec_chip_rev" "tnspec_board" "tnspec_rootdev"
+
+	# Generate board_spec where
+	# board_id,board_ver,board_sku and board_rev are read from EEPROM
+	# board_fuselevel,chip_rev,target_board and target_rootdev are from BOOT_CTRL_CONF
+	eval "${board_spec_gen}=${board_id}-${board_ver}-${board_sku}-${board_rev}-${tnspec_fuselevel}-${tnspec_chip_rev}-${tnspec_board}-${tnspec_rootdev}"
+}
+
+#===============================================================================
+# Combined Board Spec Update Function
+#===============================================================================
+
+# Read EEPROM board info and generate board_spec from it.
+# Updates TNSPEC in BOOT_CTRL_CONF if board_spec differs from tnspec.
+# If EEPROM read fails, falls back to using tnspec as board_spec.
+#
+# Arguments:
+#   $1 - tnspec from boot control config
+#
+# Sets global variable:
+#   board_spec - the generated/updated board spec
+update_board_spec() {
+	local tnspec="${1}"
+
+	if read_eeprom_board_info; then
+		generate_board_spec "${tnspec}" "board_spec"
+
+		# Replace TNSPEC with board_spec if different
+		if [ "${tnspec}" != "${board_spec}" ]; then
+			if [ "${tnspec}" != "" ]; then
+				sed -i '/^TNSPEC /d' "${BOOT_CTRL_CONF}"
+			fi
+			sed -i "1i TNSPEC ${board_spec}" "${BOOT_CTRL_CONF}"
+		fi
+	else
+		board_spec=${tnspec}
+	fi
+}
+
+# Generate compatible_spec from board_spec and update BOOT_CTRL_CONF.
+#
+# Arguments:
+#   $1 - compatible_spec_current from boot control config
+#
+# Requires global variable:
+#   board_spec - must be set before calling
+#
+# Sets global variable:
+#   compatible_spec - the generated compatible spec
+update_compatible_spec() {
+	local compatible_spec_current="${1}"
+
+	generate_compatible_spec_info "${board_spec}"
+
+	if [ "${compatible_spec_current}" != "${compatible_spec}" ]; then
+		if [ "${compatible_spec_current}" != "" ]; then
+			sed -i '/^COMPATIBLE_SPEC /d' "${BOOT_CTRL_CONF}"
+		fi
+		sed -i "1 a COMPATIBLE_SPEC ${compatible_spec}" "${BOOT_CTRL_CONF}"
+	fi
+}
