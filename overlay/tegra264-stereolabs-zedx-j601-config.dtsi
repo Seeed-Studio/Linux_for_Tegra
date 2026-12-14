@@ -1,0 +1,137 @@
+// SPDX-License-Identifier: GPL-2.0-only
+
+/*
+ * Board-level configuration for tegra264-stereolabs-zedx-j601-overlay.dts
+ *
+ * reComputer Thor J601 (Jetson AGX Thor, t264) with two GMSL 4CH
+ * Extension Boards (one MAX96712 + 4x FAKRA each): slot J26 (channel
+ * "a", GMSL links 0-3) and slot J27 (channel "b", GMSL links 4-7).
+ *
+ * I2C (verified against the recomputer_j601 allegro netlist pstxnet.dat;
+ * the 4CH board J2.43/45 CAM_I2C wires to the MAX96712 control port,
+ * default addr 0x29):
+ *   J26.43/45 -> I2C_GP3  -> J37.D61/E60 -> i2c@c610000    (bus 3)
+ *   J27.43/45 -> I2C_GP9  -> J37.A53/C53 -> i2c@810c6a0000 (bus 9)
+ *   (J26/J27.47/49 I2C_GP2/GP11 reach the MAX20087 power monitor and the
+ *   board EEPROM only -- no DT node needed for them.)
+ *
+ * GPIO (verified end-to-end: J601 allegro netlist -> J37 ball -> module
+ * signal -> SoC pad per Jetson_Thor_Carrier_j601_Pinmux_Template sheet3;
+ * CAM0_PWDN/CAM0_RST/CAM1_RST match NVIDIA's own p4071 camera overlays,
+ * and all six lines are gpio-output-low in the MB1 BCT
+ * recomputer-thor-carrier-j601-gpio-default.dtsi):
+ *   CAM0_PWDN   = J26.51 -> J37.C4  (GPIO47)   -> MAIN(AL,1)
+ *   CAM0_RST    = J26.41 -> J37.L5  (UART4_TX) -> MAIN(V,2)
+ *   CAM0_VDD_EN = J26.59 -> J37.H6  (UART4_RX) -> MAIN(V,3)
+ *   CAM2_PWDN   = J27.51 -> J37.B59 (GPIO04)   -> MAIN(P,4)
+ *   CAM1_RST    = J27.41 -> J37.F9  (GPIO16)   -> MAIN(Q,3)
+ *   CAM1_VDD_EN = J27.59 -> J37.E10 (GPIO12)   -> MAIN(R,1)
+ *
+ *   On the 4CH board, J2.51 is the MAX96712 PWDN (no on-board pull) and
+ *   J2.59 gates the FAKRA 12V through buffer U6 into the MAX20087 (R10
+ *   pulls it low).  With the MB1 BCT driving all six lines low, without a
+ *   DT hog both deserializers stay in power-down and no camera gets 12V.
+ *   BOARD_GPIO_SETUP below hogs all six lines high.
+ *
+ *   NOTE: this config previously used MAIN(L,5) for CAM0_RST and
+ *   MAIN(H,6) for CAM0_PWDN -- those were the J37 *connector coordinates*
+ *   of the RST/VDD_EN balls (L5/H6), mistaken for SoC GPIO port names.
+ *   MAIN(H,6) is the SPI3_CLK pad and MAIN(L,5) reaches no camera
+ *   control net on this carrier, so the deserializer PWDN was never
+ *   released and the overlay could never have probed.
+ */
+
+#define ZEDX_OVERLAY_NAME	"Stereolabs ZED X for reComputer Thor J601"
+
+/* Platform module devname/proc paths.  Deserializer #0 (slot J26) is on
+ * i2c@c610000 (bus 3), deserializer #1 (slot J27) on i2c@810c6a0000
+ * (bus 9).  Bus numbers must match the runtime `i2cdetect -l`
+ * assignment. */
+#define ZEDX_DEVNAME_LEFT0	"zedx 3-0028"
+#define ZEDX_DEVNAME_RIGHT0	"zedx 3-0020"
+#define ZEDX_DEVNAME_LEFT1	"zedx 3-0038"
+#define ZEDX_DEVNAME_RIGHT1	"zedx 3-0030"
+#define ZEDX_DEVNAME_LEFT2	"zedx 3-0048"
+#define ZEDX_DEVNAME_RIGHT2	"zedx 3-0040"
+#define ZEDX_DEVNAME_LEFT3	"zedx 3-0014"
+#define ZEDX_DEVNAME_RIGHT3	"zedx 3-0041"
+#define ZEDX_DEVNAME_ONE_GS0	"zedx 3-0010"
+#define ZEDX_DEVNAME_ONE_GS1	"zedx 3-0011"
+#define ZEDX_DEVNAME_ONE_GS2	"zedx 3-0012"
+#define ZEDX_DEVNAME_ONE_GS3	"zedx 3-0013"
+
+#define ZEDX_PROC_LEFT0		"/proc/device-tree/bus@0/i2c@c610000/zedx_left_0@28"
+#define ZEDX_PROC_RIGHT0	"/proc/device-tree/bus@0/i2c@c610000/zedx_right_0@20"
+#define ZEDX_PROC_LEFT1		"/proc/device-tree/bus@0/i2c@c610000/zedx_left_1@38"
+#define ZEDX_PROC_RIGHT1	"/proc/device-tree/bus@0/i2c@c610000/zedx_right_1@30"
+#define ZEDX_PROC_LEFT2		"/proc/device-tree/bus@0/i2c@c610000/zedx_left_2@48"
+#define ZEDX_PROC_RIGHT2	"/proc/device-tree/bus@0/i2c@c610000/zedx_right_2@40"
+#define ZEDX_PROC_LEFT3		"/proc/device-tree/bus@0/i2c@c610000/zedx_left_3@14"
+#define ZEDX_PROC_RIGHT3	"/proc/device-tree/bus@0/i2c@c610000/zedx_right_3@41"
+#define ZEDX_PROC_ONE_GS0	"/proc/device-tree/bus@0/i2c@c610000/zedxone_gs_0@10"
+#define ZEDX_PROC_ONE_GS1	"/proc/device-tree/bus@0/i2c@c610000/zedxone_gs_1@11"
+#define ZEDX_PROC_ONE_GS2	"/proc/device-tree/bus@0/i2c@c610000/zedxone_gs_2@12"
+#define ZEDX_PROC_ONE_GS3	"/proc/device-tree/bus@0/i2c@c610000/zedxone_gs_3@13"
+
+#define ZEDX_DEVNAME_LEFT4	"zedx 9-0028"
+#define ZEDX_DEVNAME_RIGHT4	"zedx 9-0020"
+#define ZEDX_DEVNAME_LEFT5	"zedx 9-0038"
+#define ZEDX_DEVNAME_RIGHT5	"zedx 9-0030"
+#define ZEDX_DEVNAME_LEFT6	"zedx 9-0048"
+#define ZEDX_DEVNAME_RIGHT6	"zedx 9-0040"
+#define ZEDX_DEVNAME_LEFT7	"zedx 9-0014"
+#define ZEDX_DEVNAME_RIGHT7	"zedx 9-0041"
+#define ZEDX_DEVNAME_ONE_GS4	"zedx 9-0010"
+#define ZEDX_DEVNAME_ONE_GS5	"zedx 9-0011"
+#define ZEDX_DEVNAME_ONE_GS6	"zedx 9-0012"
+#define ZEDX_DEVNAME_ONE_GS7	"zedx 9-0013"
+
+#define ZEDX_PROC_LEFT4		"/proc/device-tree/bus@0/i2c@810c6a0000/zedx_left_4@28"
+#define ZEDX_PROC_RIGHT4	"/proc/device-tree/bus@0/i2c@810c6a0000/zedx_right_4@20"
+#define ZEDX_PROC_LEFT5		"/proc/device-tree/bus@0/i2c@810c6a0000/zedx_left_5@38"
+#define ZEDX_PROC_RIGHT5	"/proc/device-tree/bus@0/i2c@810c6a0000/zedx_right_5@30"
+#define ZEDX_PROC_LEFT6		"/proc/device-tree/bus@0/i2c@810c6a0000/zedx_left_6@48"
+#define ZEDX_PROC_RIGHT6	"/proc/device-tree/bus@0/i2c@810c6a0000/zedx_right_6@40"
+#define ZEDX_PROC_LEFT7		"/proc/device-tree/bus@0/i2c@810c6a0000/zedx_left_7@14"
+#define ZEDX_PROC_RIGHT7	"/proc/device-tree/bus@0/i2c@810c6a0000/zedx_right_7@41"
+#define ZEDX_PROC_ONE_GS4	"/proc/device-tree/bus@0/i2c@810c6a0000/zedxone_gs_4@10"
+#define ZEDX_PROC_ONE_GS5	"/proc/device-tree/bus@0/i2c@810c6a0000/zedxone_gs_5@11"
+#define ZEDX_PROC_ONE_GS6	"/proc/device-tree/bus@0/i2c@810c6a0000/zedxone_gs_6@12"
+#define ZEDX_PROC_ONE_GS7	"/proc/device-tree/bus@0/i2c@810c6a0000/zedxone_gs_7@13"
+
+/* All six camera control lines are MAIN GPIOs (gpio@810c300000, label
+ * gpio_main -- t264 has no "&gpio" alias). */
+#define CAM0_RST_L		TEGRA264_MAIN_GPIO(V, 2)
+#define CAM0_PWDN		TEGRA264_MAIN_GPIO(AL, 1)
+#define CAM0_VDD_EN		TEGRA264_MAIN_GPIO(V, 3)
+#define CAM1_RST_L		TEGRA264_MAIN_GPIO(Q, 3)
+#define CAM2_PWDN		TEGRA264_MAIN_GPIO(P, 4)
+#define CAM1_VDD_EN		TEGRA264_MAIN_GPIO(R, 1)
+
+#define TEGRA_ZEDX_GMSL_I2C	i2c@c610000
+#define TEGRA_ZEDX_GMSL_I2C_1	i2c@810c6a0000
+#define ZEDX_DSER_PWR_GPIO	<&gpio_main CAM0_PWDN GPIO_ACTIVE_HIGH>
+#define ZEDX_DSER_B_PWR_GPIO	<&gpio_main CAM2_PWDN GPIO_ACTIVE_HIGH>
+
+/* Hold PWDN/RST/VDD_EN high at boot.  PWDN must be hogged here (not left
+ * for the driver to raise at probe): a deserializer held in power-down
+ * answers no I2C, so probe would fail before it ever raised PWDN itself.
+ * VDD_EN releases the FAKRA 12V through the 4CH board's U6/MAX20087;
+ * without it cameras stay unpowered and the deserializer finds no GMSL
+ * links.  Distinct node name so the overlay merges cleanly over whatever
+ * hog nodes the base DT already carries. */
+#define BOARD_GPIO_SETUP \
+	gpio@810c300000 { \
+		camera-control-output-high { \
+			gpio-hog; \
+			output-high; \
+			gpios = <CAM0_RST_L 0 CAM0_PWDN 0 CAM0_VDD_EN 0 \
+				 CAM1_RST_L 0 CAM2_PWDN 0 CAM1_VDD_EN 0>; \
+			label = "cam0-rst", "cam0-pwdn", "cam0-vdd-en", \
+				"cam1-rst", "cam2-pwdn", "cam1-vdd-en"; \
+		}; \
+	};
+
+/* No fixed regulators needed: the VDD_EN lines are plain SoC GPIOs, held
+ * high by the hog above. */
+#define BOARD_GPIOS_SET
