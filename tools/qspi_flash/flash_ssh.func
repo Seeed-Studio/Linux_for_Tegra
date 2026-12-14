@@ -1,0 +1,203 @@
+#!/bin/bash
+
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: MIT
+#
+# Permission is hereby granted, free of charge, to any person obtaining a
+# copy of this software and associated documentation files (the "Software"),
+# to deal in the Software without restriction, including without limitation
+# the rights to use, copy, modify, merge, publish, distribute, sublicense,
+# and/or sell copies of the Software, and to permit persons to whom the
+# Software is furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in
+# all copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL
+# THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+# FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+# DEALINGS IN THE SOFTWARE.
+
+function install_udev_rules()
+{
+	ln -s "$(realpath "./99-l4t-host.rules")" /etc/udev/rules.d/
+	ln -s "$(realpath "./10-l4t-usb-msd.rules")" /etc/udev/rules.d/
+}
+
+function remove_udev_rules()
+{
+	rm -f /etc/udev/rules.d/99-l4t-host.rules
+	rm -f /etc/udev/rules.d/10-l4t-usb-msd.rules
+}
+
+function get_udev_attribute()
+{
+	path=$1
+	attr=$2
+
+	if [ "${HOST_TYPE:-}" = "host" ]; then
+		properties=$(flock -w 60 /var/lock/nvidiainitrdflash udevadm info --attribute-walk "$path")
+		echo "${properties}" | sed -n "0,/^[ ]*ATTRS{$attr}==\"\(.*\)\"\$/s//\1/p" | xargs
+	elif [ "${HOST_TYPE:-}" = "bmc" ]; then
+		properties=$(timeout 60 flock /run/lock/nvidiainitrdflash udevadm info --attribute-walk "$path")
+		if [ $? -ne 0 ] || [ -z "$properties" ]; then
+			echo "Error: Failed to get udev attributes (Lock timeout or invalid path)"
+			# Handle error (e.g., return 1 or exit)
+			exit 1
+		fi
+		echo "${properties}" | sed -n "/ATTRS{$attr}==\"/ { s/.*ATTRS{$attr}==\"\([^\"]*\)\".*/\1/p; q }" | xargs
+	else
+		echo "Error: HOST_TYPE=${HOST_TYPE} not supported"
+		exit 1
+	fi
+}
+
+function ping_device()
+{
+	while IFS=  read -r; do
+		netpath=/sys/class/net/${REPLY}
+		netserialnumber=$(get_udev_attribute "${netpath}" serial)
+		if [ "${netserialnumber}" = "${serialnumber}" ]; then
+			echo "${REPLY}" > "${sshcon}"
+			if [ -z "${IP_SET}" ]; then
+				if [ "$(sysctl -n "net.ipv6.conf.${REPLY}.disable_ipv6")" -eq 1 ]; then
+					echo "IPv6 is disabled on ${REPLY}. Attempting to enable ..."
+					if sysctl -w "net.ipv6.conf.${REPLY}.disable_ipv6=0" > /dev/null; then
+						echo "IPv6 is enabled."
+					else
+						echo "Error: Failed to enable IPv6."
+						exit 1
+					fi
+				fi
+				ip a add fc00:1:1:"${device_instance}"::1/64 dev "${REPLY}"
+				ip a add fe80::2/64 dev "${REPLY}"
+				IP_SET=0
+			fi
+			ip link set dev "${REPLY}" up
+		fi
+	done < <(ls /sys/class/net)
+
+	if [ -z "$(cat "${sshcon}")" ]; then
+		return 1
+	fi
+	if ! ping6 -c 1 "fe80::1%$(cat "${sshcon}")" > /dev/null 2>&1;
+	then
+		return 1
+	fi
+	return 0
+}
+
+function wait_for_booting()
+{
+	maxcount=120
+	count=0
+	while true
+	do
+		if [ -n "${network}" ]; then
+			while IFS=  read -r; do
+				netpath=/sys/class/net/${REPLY}
+				netserialnumber=$(get_udev_attribute "${netpath}" serial)
+				netconfiguration=$(get_udev_attribute "${netpath}" configuration)
+				if [[ "${netconfiguration}" =~ NCM\+L4T${device_instance}.* ]]; then
+					serialnumber="${netserialnumber}"
+					break
+				fi
+			done < <(ls /sys/class/net)
+			if [ -n "${serialnumber}" ]; then
+				break
+			fi
+		fi
+		if [ -z "${network}" ]; then
+			echo "This configuration is no longer supported"
+			exit 3
+		fi
+		echo "Waiting for target to boot-up..."
+		sleep 1;
+		count=$((count + 1))
+		if [ "${count}" -ge "${maxcount}" ]; then
+			echo "Timeout"
+			echo "Device ping failed after RCM boot."
+			echo "This can be due to XUSB not being \
+					enabled or device failed to boot."
+			echo "Please retrieve the serial log to debug further."
+			exit 4
+		fi
+	done
+}
+
+function wait_for_ssh()
+{
+	printf "%s" "Waiting for device to expose ssh ..."
+	maxcount=120
+	count=0
+	IP_SET=
+	while ! ping_device
+	do
+		printf "..."
+		count=$((count + 1))
+		if [ "${count}" -ge "${maxcount}" ]; then
+			echo "Timeout"
+			echo "Device should have booted into initrd kernel now."
+			echo "However, the host cannot connect to its ssh server"
+			if [ -z "$(cat "${sshcon}")" ]; then
+				echo "Network interface disappears after discovery."
+				lsusb
+			fi
+			echo "Command failed: ping6 -c 1 fe80::1%$(cat "${sshcon}")."
+			echo "Check your network settings (firewall, VPN,...) so that it can ping fe80::1%$(cat "${sshcon}")"
+			ip a
+			exit 5
+		fi
+		sleep 1
+	done
+}
+
+function flash_through_ssh()
+{
+	run_flash_commmand_on_target "${1}"
+}
+
+function run_flash_commmand_on_target()
+{
+	echo "Run command: flash on ${1}"
+	local OLD_LC_ALL="${LC_ALL}"
+	local OLD_LANG="${LANG}"
+	local OLD_LANGUAGE="${LANGUAGE}"
+	export LC_ALL="" LANG="en_US.UTF-8" LANGUAGE=""
+	local cmd=()
+
+	cmd+=("cd /;")
+	cmd+=("/bin/kernel_flash_qspi.sh")
+
+	count=0
+	maxcount=80
+
+	while ! sshpass -p root ssh "root@${1}" "${SSH_OPT[@]}" "echo SSH ready" 2>&1
+	do
+		count=$((count + 1))
+		if [ "${count}" -ge "${maxcount}" ]; then
+			echo "Device should have booted into initrd kernel now."
+			echo "However, the host cannot connect to its ssh server."
+			echo "Command failed: sshpass -p root ssh root@${1}."
+			echo "Check your network setting (VPN, firewall,...) to make sure the device can ssh root@${1}"
+			ip a
+			exit 6
+		fi
+		sleep 1
+	done
+
+	if ! sshpass -p root ssh "root@${1}" "${SSH_OPT[@]}" "${cmd[*]}" 2>&1; then
+		echo "Flash failure."
+
+		echo "Either the device cannot mount the NFS server on the host or a flash command has failed."
+		echo "Check your network setting (VPN, firewall,...) to make sure the device can mount NFS server."
+		echo "You can access the target\'s terminal through \"sshpass -p root ssh root@${1}\" "
+
+		exit 7
+	fi
+
+	export LC_ALL="${OLD_LC_ALL}" LANG="${OLD_LANG}" LANGUAGE="${OLD_LANGUAGE}"
+}

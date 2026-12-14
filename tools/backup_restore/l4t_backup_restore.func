@@ -1,0 +1,645 @@
+#!/bin/bash
+
+# SPDX-FileCopyrightText: Copyright (c) 2021-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# Redistribution and use in source and binary forms, with or without
+# modification, are permitted provided that the following conditions are met:
+#
+# 1. Redistributions of source code must retain the above copyright notice, this
+# list of conditions and the following disclaimer.
+#
+# 2. Redistributions in binary form must reproduce the above copyright notice,
+# this list of conditions and the following disclaimer in the documentation
+# and/or other materials provided with the distribution.
+#
+# 3. Neither the name of the copyright holder nor the names of its
+# contributors may be used to endorse or promote products derived from
+# this software without specific prior written permission.
+#
+# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+# DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+# FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+# DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+# SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+# CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+# OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+# OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+#
+# Contributor License Agreement (CLA):
+# https://github.com/NVIDIA/DALI_extra/blob/main/NVIDIA_CLA_v1.0.1.docx
+
+L4T_BACKUP_PARTITIONS_SCRIPT="nvbackup_partitions.sh"
+L4T_RESTORE_PARTITIONS_SCRIPT="nvrestore_partitions.sh"
+
+make_temp_file_in_dir()
+{
+	local dir="${1}"
+	local template="${2}"
+	local temp_file=""
+
+	temp_file="$(mktemp -p "${dir}" "${template}")" || return 1
+	if [ -z "${temp_file}" ]; then
+		return 1
+	fi
+	echo "${temp_file}"
+}
+
+find_mksparse()
+{
+	if [ -n "${BOOTLOADER_DIR:-}" ] && [ -x "${BOOTLOADER_DIR}/mksparse" ]; then
+		echo "${BOOTLOADER_DIR}/mksparse"
+		return 0
+	fi
+	if command -v mksparse > /dev/null 2>&1; then
+		command -v mksparse
+		return 0
+	fi
+	return 1
+}
+
+save_backup_ecid()
+{
+	local backup_images_dir="${1}"
+
+	if [ -n "${BOOTLOADER_DIR:-}" ] && [ -f "${BOOTLOADER_DIR}/ecid.bin" ]; then
+		mkdir -p "${backup_images_dir}"
+		cp -f "${BOOTLOADER_DIR}/ecid.bin" "${backup_images_dir}/ecid.bin"
+	fi
+}
+
+restore_backup_ecid()
+{
+	local backup_images_dir="${1}"
+
+	if [ -n "${BOOTLOADER_DIR:-}" ] \
+		&& [ ! -f "${BOOTLOADER_DIR}/ecid.bin" ] \
+		&& [ -f "${backup_images_dir}/ecid.bin" ]; then
+		cp -f "${backup_images_dir}/ecid.bin" "${BOOTLOADER_DIR}/ecid.bin"
+	fi
+}
+
+
+function is_tar_archive
+{
+	[[ "${1}" =~ \.tar\.zst ]]
+}
+
+convert_tar_archive_to_ext4()
+{
+	local tar_archive="${1}"
+	local output_image="${2}"
+	local partition_size="${3}"
+	local tmp_dir=""
+	local loop_dev=""
+	local tar_extract_options=(
+		"--warning=no-timestamp"
+		"--checkpoint=10000"
+		"--numeric-owner"
+		"--xattrs"
+		"--xattrs-include=*"
+	)
+
+	if ! command -v mkfs.ext4 > /dev/null 2>&1 \
+		|| ! command -v losetup > /dev/null 2>&1 \
+		|| ! command -v e2fsck > /dev/null 2>&1 \
+		|| ! command -v resize2fs > /dev/null 2>&1; then
+		echo "Error: ext4 utilities (mkfs.ext4, losetup, e2fsck, resize2fs) are required."
+		return 1
+	fi
+
+	truncate --size "${partition_size}" "${output_image}"
+	loop_dev="$(losetup --show -f "${output_image}")"
+	mkfs.ext4 -F "${loop_dev}" > /dev/null 2>&1
+
+	tmp_dir="$(mktemp -d)" || {
+		echo "Error: failed to create temporary directory."
+		losetup -d "${loop_dev}"
+		return 1
+	}
+	if [ -z "${tmp_dir}" ]; then
+		echo "Error: failed to create temporary directory."
+		losetup -d "${loop_dev}"
+		return 1
+	fi
+	if ! mount "${loop_dev}" "${tmp_dir}"; then
+		losetup -d "${loop_dev}"
+		rm -rf "${tmp_dir}"
+		return 1
+	fi
+
+	if ! tar -x -I 'zstd -T0' -pf "${tar_archive}" "${tar_extract_options[@]}" -C "${tmp_dir}"; then
+		umount "${tmp_dir}"
+		losetup -d "${loop_dev}"
+		rm -rf "${tmp_dir}"
+		return 1
+	fi
+
+	sync
+	umount "${tmp_dir}"
+	losetup -d "${loop_dev}"
+	rm -rf "${tmp_dir}"
+
+	e2fsck -f -y "${output_image}" > /dev/null 2>&1
+	resize2fs -M "${output_image}"
+}
+
+convert_raw_to_sparse_image()
+{
+	local raw_file="${1}"
+	local sparse_file="${2}"
+	local block_size="${3:-4096}"
+	local mksparse_bin
+	local -a mksparse_args=()
+
+	mksparse_bin="$(find_mksparse)" || {
+		echo "Error: mksparse is required to convert backup images for unified flash."
+		return 1
+	}
+
+	if [ "${block_size}" != "4096" ]; then
+		mksparse_args+=("-b" "${block_size}")
+	fi
+	mksparse_args+=("--fillpattern=0" "${raw_file}" "${sparse_file}")
+
+	if ! "${mksparse_bin}" "${mksparse_args[@]}"; then
+		return 1
+	fi
+}
+
+is_zstd_image()
+{
+	file "${1}" | grep -q 'Zstandard'
+}
+
+convert_zstd_to_sparse_image()
+{
+	local zstd_file="${1}"
+	local output_image="${2}"
+	local out_dir
+	local temp_raw=""
+	local temp_sparse=""
+
+	if ! command -v zstd > /dev/null 2>&1; then
+		echo "Error: zstd is required to convert backup images for unified flash."
+		return 1
+	fi
+
+	out_dir="$(dirname -- "${output_image}")"
+	temp_raw="$(make_temp_file_in_dir "${out_dir}" "$(basename -- "${output_image}").raw.XXXXXX")" || {
+		echo "Error: failed to create temporary file."
+		return 1
+	}
+	temp_sparse="$(make_temp_file_in_dir "${out_dir}" "$(basename -- "${output_image}").sparse.XXXXXX")" || {
+		echo "Error: failed to create temporary file."
+		rm -f "${temp_raw}"
+		return 1
+	}
+	if ! zstd -d -f "${zstd_file}" -o "${temp_raw}"; then
+		rm -f "${temp_raw}" "${temp_sparse}"
+		return 1
+	fi
+	if ! convert_raw_to_sparse_image "${temp_raw}" "${temp_sparse}"; then
+		rm -f "${temp_raw}" "${temp_sparse}"
+		return 1
+	fi
+	rm -f "${temp_raw}"
+	if ! mv -f "${temp_sparse}" "${output_image}"; then
+		rm -f "${temp_sparse}"
+		return 1
+	fi
+}
+
+addentry() {
+	if [ "$#" -ne 7 ]; then
+		print_message "addentry function needs 6 parameters when adding an entry to partition map."
+		return 1
+	fi
+	# shellcheck disable=SC2001
+	echo "${@}" | sed s/" "/,/g
+}
+
+strip_block_device()
+{
+	local dev="${1}"
+
+	if [[ "${dev}" =~ ^(nvme[0-9]+n[0-9]+)p[0-9]+$ ]]; then
+		echo "${BASH_REMATCH[1]}"
+	elif [[ "${dev}" =~ ^(mmcblk[0-9]+)p[0-9]+$ ]]; then
+		echo "${BASH_REMATCH[1]}"
+	elif [[ "${dev}" =~ ^(sd[a-z]+)[0-9]+$ ]]; then
+		echo "${BASH_REMATCH[1]}"
+	else
+		echo "${dev}"
+	fi
+}
+
+get_backup_sector_size()
+{
+	local source_dir="${1}"
+	local block_device="${2}"
+	local map_file="${source_dir}/nvpartitionmap.txt"
+	local disk_name
+
+	disk_name="$(strip_block_device "${block_device}")"
+	if [ ! -f "${map_file}" ]; then
+		echo "512"
+		return 0
+	fi
+
+	while IFS=, read -r tag dev size; do
+		if [ "${tag}" = "sector_size" ] && [ "${dev}" = "${disk_name}" ]; then
+			echo "${size}"
+			return 0
+		fi
+	done < "${map_file}"
+
+	echo "512"
+}
+
+get_entry_bytes_per_sector()
+{
+	local source_dir="${1}"
+	local field1="${2}"
+	local field2="${3}"
+	local disk_name=""
+
+	if [[ "${field2}" =~ ^gpt ]]; then
+		disk_name="${field1%%_*}"
+	elif [[ "${field2}" =~ qspi ]]; then
+		echo "512"
+		return 0
+	elif [[ "${field2}" =~ ^(mmcblk[0-9]+|nvme[0-9]+n[0-9]+|sd[a-z]+)$ ]]; then
+		disk_name="${field2}"
+	else
+		disk_name="$(strip_block_device "${field2}")"
+	fi
+
+	get_backup_sector_size "${source_dir}" "${disk_name}"
+}
+
+generate_external_pt_layout()
+{
+	local source_xml="${1}"
+	local sector_size="${2}"
+	local output_xml="${3}"
+
+	if ! command -v xmlstarlet > /dev/null 2>&1; then
+		echo "Error: xmlstarlet is not installed. Please install it first."
+		return 1
+	fi
+	if [ ! -f "${source_xml}" ]; then
+		echo "Error: external partition layout ${source_xml} is not found"
+		return 1
+	fi
+	if ! xmlstarlet sel -t -v "//device[@type='external']/@sector_size" "${source_xml}" > /dev/null 2>&1; then
+		echo "Error: ${source_xml} does not contain an external device partition layout"
+		return 1
+	fi
+
+	xmlstarlet ed \
+		-u "/partition_layout/device[@type='external']/@sector_size" \
+		-v "${sector_size}" \
+		"${source_xml}" > "${output_xml}"
+}
+
+resolve_external_device_for_unified_flash()
+{
+	local device_to_backup="${1}"
+	local converted_external_cfg="${2}"
+	local board_conf="${3}"
+	local dev=""
+	local devices=()
+
+	if [ -n "${device_to_backup}" ]; then
+		IFS=':' read -r -a devices <<< "${device_to_backup}"
+		for dev in "${devices[@]}"; do
+			if [[ "${dev}" =~ ^nvme || "${dev}" =~ ^sd[a-z] || "${dev}" == mmcblk1* ]]; then
+				echo "${dev}"
+				return 0
+			fi
+		done
+	fi
+
+	if [ -f "${converted_external_cfg}" ]; then
+		dev="$(grep '^external_device=' "${converted_external_cfg}" | head -1 | cut -d= -f2-)"
+		if [ -n "${dev}" ]; then
+			echo "${dev}"
+			return 0
+		fi
+	fi
+
+	# shellcheck disable=SC1090
+	dev="$(LDK_DIR="${board_conf%/*}"; source "${board_conf}" > /dev/null; echo "${EXTERNAL_DEVICE}")"
+	echo "${dev}"
+}
+
+convert_backup_image_to_initrd_flash()
+{
+	local source="${1}"
+	local destination="${2}"
+	local unified_flash="${3}"
+	local line_index=0
+	local internal_text
+	local external_text=""
+	local mmc_text=""
+	local qspi_text=""
+	declare -iA APPcount
+
+	rm -rf "${destination:?}"/*
+
+	pushd "${source}"
+
+	mkdir -p "${destination}/internal"
+
+	local external_images="$(ls | grep -E 'nvme0n1|sda|mmcblk1')"
+	if [[ -n "${external_images}" ]]; then
+		mkdir -p "${destination}/external"
+		ls | grep -v -E 'nvme0n1|sda|mmcblk1' | xargs cp -r -t "${destination}/internal/"
+		ls | grep -E 'nvme0n1|sda|mmcblk1' | xargs cp -r -t "${destination}/external/"
+	else
+		cp  -r * "${destination}/internal/"
+	fi
+
+	while read -r p; do
+		if [ "${line_index}" = "0" ]; then
+			line_index=$((line_index + 1))
+			continue
+		fi
+		declare -a FIELDS
+		for part in {1..6}; do
+			FIELDS[part]=$(echo "$p" | awk -F, -v part="${part}" '{print $part}')
+		done
+
+		if [ "${FIELDS[1]}" = "sector_size" ] || [ "${FIELDS[1]}" = "board_spec" ]; then
+			line_index=$((line_index + 1))
+			continue
+		fi
+
+		local bytes_per_sector
+		local start_bytes
+		local part_bytes
+		bytes_per_sector="$(get_entry_bytes_per_sector "${source}" "${FIELDS[1]}" "${FIELDS[2]}")"
+		# Backup GPT at the end uses sysfs size (512-byte sectors) and dd bs=512.
+		if [ "${FIELDS[2]}" = "gpt_2" ]; then
+			bytes_per_sector=512
+		fi
+		start_bytes=$((FIELDS[3] * bytes_per_sector))
+		part_bytes=$((FIELDS[4] * bytes_per_sector))
+
+		if [ "${FIELDS[2]}" = "gpt_1" ]; then
+			local sha1_chksum_gen=
+			sha1_chksum_gen=$(sha1sum "${FIELDS[1]}" | cut -d\  -f 1)
+			local size_file=
+			size_file=$(stat -c%s "${FIELDS[1]}")
+			if [[ "${FIELDS[1]}" =~ "mmcblk0" ]]; then
+				mmc_text+="$(addentry "1:3:primary_gpt" "${start_bytes}" "${part_bytes}" \
+					"${FIELDS[1]}" "${size_file}" "fixed-<reserved>-0" "${sha1_chksum_gen}")"
+				mmc_text+="\n"
+			else
+				external_text+="$(addentry "9:0:primary_gpt" "${start_bytes}" "${part_bytes}" \
+					"${FIELDS[1]}" "${size_file}" "fixed-<reserved>-0" "${sha1_chksum_gen}")"
+				external_text+="\n"
+			fi
+		elif [ "${FIELDS[2]}" = "gpt_2" ]; then
+			local sha1_chksum_gen=$(sha1sum "${FIELDS[1]}" | cut -d\  -f 1)
+			local size_file=$(stat -c%s "${FIELDS[1]}")
+			if [[ "${FIELDS[1]}" =~ "mmcblk0" ]]; then
+				mmc_text+="$(addentry "1:3:secondary_gpt" "${start_bytes}" "${part_bytes}" \
+					"${FIELDS[1]}" "${size_file}" "fixed-<reserved>-0" "${sha1_chksum_gen}")"
+				mmc_text+="\n"
+			else
+				external_text+="$(addentry "9:0:secondary_gpt" "${start_bytes}" "${part_bytes}" \
+					"${FIELDS[1]}" "${size_file}" "fixed-<reserved>-0" "${sha1_chksum_gen}")"
+				external_text+="\n"
+			fi
+		elif [[ "${FIELDS[2]}" =~ mmcblk0 || "${FIELDS[2]}" =~ nvme0n1 || "${FIELDS[2]}" =~ sda || "${FIELDS[2]}" =~ mmcblk1 ]]; then
+			local partition_name
+			local sha1_chksum_gen=
+			sha1_chksum_gen=$(sha1sum "${FIELDS[1]}" | cut -d\  -f 1)
+			local size_file=
+			local partition_index
+			if [[ "${FIELDS[2]}" =~ mmcblk0 ]]; then
+				partition_index=$([[ ${FIELDS[1]} =~ mmcblk0p([[:digit:]]+) ]] && echo "${BASH_REMATCH[1]}")
+			elif [[ "${FIELDS[2]}" =~ nvme0n1 ]]; then
+				partition_index=$([[ ${FIELDS[1]} =~ nvme0n1p([[:digit:]]+) ]] && echo "${BASH_REMATCH[1]}")
+			elif [[ "${FIELDS[2]}" =~ sda ]]; then
+				partition_index=$([[ ${FIELDS[1]} =~ sda([[:digit:]]+) ]] && echo "${BASH_REMATCH[1]}")
+			else
+				partition_index=$([[ ${FIELDS[1]} =~ mmcblk1p([[:digit:]]+) ]] && echo "${BASH_REMATCH[1]}")
+			fi
+			if is_tar_archive "${FIELDS[1]}"; then
+				device_name=${FIELDS[2]%[0-9]}
+				device_name=${device_name%p}
+
+				partition_name="APP"
+				if [[ -n "${APPcount["${device_name}"]}" ]]; then
+					APPcount["${device_name}"]+=1
+				else
+					APPcount["${device_name}"]=1
+				fi
+				if [ ${APPcount["${device_name}"]} -eq 2 ]; then
+					partition_name="APP_b"
+				fi
+				APP="${FIELDS[1]%%.*}_bak.img"
+
+				if [[ "${FIELDS[2]}" =~ mmcblk0 ]]; then
+					pushd "${destination}/internal"
+					if [ -n "${unified_flash}" ]; then
+						convert_tar_archive_to_ext4 "${FIELDS[1]}" "${APP}" "${part_bytes}"
+						rm -f "${FIELDS[1]}"
+					else
+						mv "${FIELDS[1]}" "${APP}"
+					fi
+					sha1_chksum_gen=$(sha1sum "${APP}" | cut -d\  -f 1)
+					size_file=$(stat -c%s "${APP}")
+					echo "${partition_name}=${APP}" >> "${destination}/internal/flash.cfg"
+					sha1sum "${APP}" > "${APP}.sha1sum"
+					popd
+
+					mmc_text+="$(addentry "1:3:${partition_name}" "${start_bytes}" "${part_bytes}" \
+						"${APP}" "${size_file}" "fixed-<reserved>-${partition_index}" "${sha1_chksum_gen}")"
+					mmc_text+="\n"
+				else
+					pushd "${destination}/external"
+					if [ -n "${unified_flash}" ]; then
+						convert_tar_archive_to_ext4 "${FIELDS[1]}" "${APP}" "${part_bytes}"
+						rm -f "${FIELDS[1]}"
+					else
+						mv "${FIELDS[1]}" "${APP}"
+					fi
+					sha1_chksum_gen=$(sha1sum "${APP}" | cut -d\  -f 1)
+					size_file=$(stat -c%s "${APP}")
+					echo "external_device=${FIELDS[2]}" >> "${destination}/internal/flash.cfg"
+					echo "${partition_name}_ext=${APP}" >> "${destination}/external/flash.cfg"
+					echo "external_device=${FIELDS[2]}" >> "${destination}/external/flash.cfg"
+					echo "external_sector_size=${bytes_per_sector}" >> "${destination}/external/flash.cfg"
+					sha1sum "${APP}" > "${APP}.sha1sum"
+					popd
+
+					external_text+="$(addentry "9:0:${partition_name}" "${start_bytes}" "${part_bytes}" \
+						"${APP}" "${size_file}" "fixed-<reserved>-${partition_index}" "${sha1_chksum_gen}")"
+					external_text+="\n"
+				fi
+			else
+				size_file="${part_bytes}"
+				if [ -n "${unified_flash}" ] && is_zstd_image "${FIELDS[1]}"; then
+					if [[ "${FIELDS[2]}" =~ mmcblk0 ]]; then
+						pushd "${destination}/internal"
+					else
+						pushd "${destination}/external"
+					fi
+					convert_zstd_to_sparse_image "${FIELDS[1]}" "${FIELDS[1]}"
+					sha1_chksum_gen=$(sha1sum "${FIELDS[1]}" | cut -d\  -f 1)
+					size_file=$(stat -c%s "${FIELDS[1]}")
+					popd
+				fi
+				if [[ "${FIELDS[2]}" =~ mmcblk0 ]]; then
+					mmc_text+="$(addentry "1:3:${FIELDS[1]/%_bak.img/}" "${start_bytes}" "${part_bytes}" \
+						"${FIELDS[1]}" "${size_file}" "fixed-<reserved>-${partition_index}" "${sha1_chksum_gen}")"
+					mmc_text+="\n"
+				else
+					external_text+="$(addentry "9:0:${FIELDS[1]/%_bak.img/}" "${start_bytes}" "${part_bytes}" \
+						"${FIELDS[1]}" "${size_file}" "fixed-<reserved>-${partition_index}" "${sha1_chksum_gen}")"
+					external_text+="\n"
+				fi
+			fi
+		elif [[ "${FIELDS[2]}" =~ qspi ]]; then
+			local sha1_chksum_gen=$(sha1sum "${FIELDS[1]}" | cut -d\  -f 1)
+			local size_file=$(stat -c%s "${FIELDS[1]}")
+			qspi_text+="$(addentry "3:0:${FIELDS[2]}" "${start_bytes}" "${part_bytes}" \
+				"${FIELDS[1]}" "${size_file}" "fixed-<reserved>-0" "${sha1_chksum_gen}")"
+			qspi_text+="\n"
+		fi
+		line_index=$((line_index + 1))
+	done < "nvpartitionmap.txt"
+
+	internal_text="${qspi_text}${mmc_text}"
+	line_index=0
+	internal_text="$(echo -en "${internal_text}" | while read -r line; do
+		echo "${line_index}, ${line}"; line_index=$((line_index + 1))
+		done
+		)"
+	echo -e "${internal_text}" > "${destination}/internal/flash.idx"
+
+	if [ -n "${external_text}" ]; then
+		line_index=0
+		external_text="$(echo -en "${external_text}" | while read -r line; do
+			echo "${line_index}, ${line}"; line_index=$((line_index + 1))
+			done
+			)"
+		echo -e "${external_text}" > "${destination}/external/flash.idx"
+	fi
+
+	cp "${destination}/../l4t_flash_from_kernel.sh" "${destination}"
+	popd
+}
+
+run_backup_image_convert()
+{
+	local target_board="${1}"
+	local device_to_backup="${2}"
+	local key_file="${3}"
+	local sbk_key="${4}"
+	local backup_images_dir="${L4T_BACKUP_RESTORE_DIR}/images"
+	local initrd_images_dir="${L4T_INITRD_FLASH_DIR}/images"
+	local unified_option=()
+	local security_option=()
+	local temp_external_pt_layout=""
+	local external_pt_layout=""
+	local external_device=""
+	local external_disk=""
+	local external_sector_size=""
+	local out_folder=""
+
+	if [ ! -f "${backup_images_dir}/nvpartitionmap.txt" ]; then
+		echo "Error: backup images not found in ${backup_images_dir}"
+		echo "Run backup first: l4t_backup_restore.sh -b ${target_board}"
+		return 1
+	fi
+	restore_backup_ecid "${backup_images_dir}"
+
+	convert_backup_image_to_initrd_flash "${backup_images_dir}" \
+		"${initrd_images_dir}" "${UNIFIED_FLASH}"
+
+	if [ -z "${UNIFIED_FLASH}" ]; then
+		echo "Converted backup images are stored in ${initrd_images_dir}"
+		return 0
+	fi
+
+	if [ ! -f "${BOOTLOADER_DIR}/ecid.bin" ]; then
+		echo "Error: ${BOOTLOADER_DIR}/ecid.bin is not found"
+		echo "Unified flash backup convert requires board fuse metadata from the"
+		echo "backed-up device. Run backup (-b) first, or flash the device once,"
+		echo "then re-run convert (-c)."
+		return 1
+	fi
+
+	unified_option=(--profile base)
+
+	# shellcheck disable=SC1090,SC2153
+	external_pt_layout="$(LDK_DIR="${LINUX_BASE_DIR}"; source "${LINUX_BASE_DIR}/${target_board}.conf" > /dev/null; echo "${EXTERNAL_PT_LAYOUT}")"
+	if [ -n "${external_pt_layout}" ]; then
+		external_pt_layout="${LINUX_BASE_DIR}/${external_pt_layout}"
+	fi
+
+	external_device="$(resolve_external_device_for_unified_flash \
+		"${device_to_backup}" \
+		"${initrd_images_dir}/external/flash.cfg" \
+		"${LINUX_BASE_DIR}/${target_board}.conf")"
+
+	if [ -n "${external_device}" ] && [ -n "${external_pt_layout}" ] && [ -f "${external_pt_layout}" ]; then
+		external_disk="$(strip_block_device "${external_device}")"
+		external_sector_size=""
+		if [ -f "${initrd_images_dir}/external/flash.cfg" ]; then
+			external_sector_size="$(grep '^external_sector_size=' \
+				"${initrd_images_dir}/external/flash.cfg" | head -1 | cut -d= -f2-)"
+		fi
+		if [ -z "${external_sector_size}" ]; then
+			external_sector_size="$(get_backup_sector_size \
+				"${backup_images_dir}" "${external_disk}")"
+		fi
+		temp_external_pt_layout="${backup_images_dir}/flash_l4t_external_backup.xml"
+		generate_external_pt_layout "${external_pt_layout}" "${external_sector_size}" \
+			"${temp_external_pt_layout}"
+		unified_option+=("--external-device" "${external_device}" "${temp_external_pt_layout}")
+	fi
+
+	if [ -f "${BOOTLOADER_DIR}/ecid.bin" ]; then
+		# shellcheck disable=SC1090
+		source "${BOOTLOADER_DIR}/ecid.bin"
+	fi
+	if [ -n "${sbk_key}" ] && [ ! -f "${sbk_key}" ]; then
+		echo "Error: SBK key file ${sbk_key} is not found"
+		return 1
+	fi
+	if [ -n "${key_file}" ] && [ ! -f "${key_file}" ]; then
+		echo "Error: PKC key file ${key_file} is not found"
+		return 1
+	fi
+	if [ -n "${sbk_key}" ] && [ -f "${sbk_key}" ]; then
+		security_option+=("--security-mode" "PKCSBK")
+	elif [ -n "${key_file}" ] && [ -f "${key_file}" ]; then
+		security_option+=("--security-mode" "PKC")
+	else
+		security_option+=("--security-mode" "NS")
+	fi
+	if [ "${FUSELEVEL:-}" != "fuselevel_production" ]; then
+		security_option+=(--internal)
+	fi
+	out_folder="${L4T_BACKUP_RESTORE_DIR}/flash-images"
+	rm -rf "${out_folder}"
+	mkdir -p "${out_folder}"
+	pushd "${LINUX_BASE_DIR}"
+	"${LINUX_BASE_DIR}/create_l4t_bsp_images.py" "${unified_option[@]}" "${security_option[@]}" --dest "${out_folder}"
+	popd
+	if [ -n "${temp_external_pt_layout}" ] && [ -f "${temp_external_pt_layout}" ]; then
+		rm -f "${temp_external_pt_layout}"
+	fi
+	cp -f "${BOOTLOADER_DIR}/ecid.bin" "${out_folder}/ecid.bin"
+	cp -f "${BOOTLOADER_DIR}/ecid.bin" "${backup_images_dir}/ecid.bin"
+	echo "Converted backup images are stored in ${initrd_images_dir}"
+	echo "Unified flash package is stored in ${out_folder}"
+}

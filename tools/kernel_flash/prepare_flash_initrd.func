@@ -1,0 +1,129 @@
+#!/bin/bash
+
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: MIT
+#
+# Permission is hereby granted, free of charge, to any person obtaining a
+# copy of this software and associated documentation files (the "Software"),
+# to deal in the Software without restriction, including without limitation
+# the rights to use, copy, modify, merge, publish, distribute, sublicense,
+# and/or sell copies of the Software, and to permit persons to whom the
+# Software is furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in
+# all copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL
+# THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+# FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+# DEALINGS IN THE SOFTWARE.
+
+prepare_flash_initrd() {
+	echo "Starting prepare_flash_initrd..."
+
+	# Check if source and destination base directories exist
+	local required_dirs=(
+		"${working_dir}/initrd"
+		"${L4T_INITRD_FLASH_INITRD_DIR}"
+		"${L4T_INITRD_FLASH_BIN_DIR}"
+		"${ROOTFS_DIR}"
+		"${LDK_DIR}/kernel"
+	)
+
+	for dir in "${required_dirs[@]}"; do
+		if [ ! -d "$dir" ]; then
+			echo "Error: Required directory $dir does not exist."
+			return 1
+		fi
+	done
+
+	# Remove the modprobe.d directories to prevent configuration files
+	# from affecting kernel modules during the flashing process
+	rm -rf "${working_dir}/initrd/etc/modprobe.d"
+	rm -rf "${working_dir}/initrd/lib/modprobe.d"
+
+	cp "${L4T_INITRD_FLASH_INITRD_DIR}/"*.sh "${working_dir}/initrd/bin"
+	cp "${L4T_INITRD_FLASH_BIN_DIR}/"nv_fuse_read.sh "${working_dir}/initrd/bin"
+	cp "${L4T_INITRD_FLASH_INITRD_DIR}/init" "${working_dir}/initrd/init"
+	cp "${ROOTFS_DIR}/usr/sbin/flash_erase" "${working_dir}/initrd/usr/sbin"
+	cp "${ROOTFS_DIR}/usr/sbin/mtd_debug" "${working_dir}/initrd/usr/sbin"
+	cp "${ROOTFS_DIR}/bin/kmod" "${working_dir}/initrd/bin"
+	ln -fs /bin/kmod "${working_dir}/initrd/usr/sbin/modprobe"
+	ln -fs /bin/kmod "${working_dir}/initrd/usr/sbin/lsmod"
+	cp "${ROOTFS_DIR}/usr/bin/sort" "${working_dir}/initrd/usr/bin"
+	cp "${ROOTFS_DIR}/usr/bin/file" "${working_dir}/initrd/usr/bin"
+	cp "${ROOTFS_DIR}/usr/bin/nohup" "${working_dir}/initrd/usr/bin"
+	cp "${ROOTFS_DIR}/usr/bin/flock" "${working_dir}/initrd/usr/bin"
+	cp "${ROOTFS_DIR}/usr/bin/stat" "${working_dir}/initrd/usr/bin"
+	cp "${ROOTFS_DIR}/usr/bin/basename" "${working_dir}/initrd/usr/bin"
+	cp "${ROOTFS_DIR}/sbin/blkdiscard" "${working_dir}/initrd/sbin"
+	cp "${ROOTFS_DIR}/sbin/partprobe" "${working_dir}/initrd/sbin"
+	cp "${ROOTFS_DIR}/bin/mktemp" "${working_dir}/initrd/bin"
+	cp "${ROOTFS_DIR}/usr/sbin/resize2fs" "${working_dir}/initrd/usr/sbin"
+	cp "${ROOTFS_DIR}/usr/sbin/losetup" "${working_dir}/initrd/usr/sbin"
+	cp "${ROOTFS_DIR}/usr/sbin/e2fsck" "${working_dir}/initrd/usr/sbin"
+	cp "${ROOTFS_DIR}/usr/sbin/dumpe2fs" "${working_dir}/initrd/usr/sbin"
+	cp "${ROOTFS_DIR}/usr/sbin/nvluks-srv-app" "${working_dir}/initrd/usr/sbin"
+	mkdir -p "${working_dir}/initrd/usr/share/misc/"
+	cp "${ROOTFS_DIR}/usr/share/misc/magic.mgc" "${working_dir}/initrd/usr/share/misc/"
+	cp "${ROOTFS_DIR}/lib/aarch64-linux-gnu/libsmartcols.so.1" "${working_dir}/initrd/lib/aarch64-linux-gnu"
+	cp "${ROOTFS_DIR}/usr/lib/aarch64-linux-gnu/libbsd.so.0" "${working_dir}/initrd/usr/lib/aarch64-linux-gnu/libbsd.so.0"
+	cp "${ROOTFS_DIR}/usr/lib/aarch64-linux-gnu/libparted.so.2" "${working_dir}/initrd/usr/lib/aarch64-linux-gnu/libparted.so.2"
+	cp "${ROOTFS_DIR}/usr/lib/aarch64-linux-gnu/libzstd.so.1" "${working_dir}/initrd/usr/lib/aarch64-linux-gnu/libzstd.so.1"
+	cp "${ROOTFS_DIR}/usr/lib/aarch64-linux-gnu/libmagic.so.1" "${working_dir}/initrd/usr/lib/aarch64-linux-gnu/libmagic.so.1"
+	cp "${ROOTFS_DIR}/usr/lib/aarch64-linux-gnu/liblzma.so.5" "${working_dir}/initrd/usr/lib/aarch64-linux-gnu/liblzma.so.5"
+	cp "${ROOTFS_DIR}/usr/lib/aarch64-linux-gnu/libbz2.so.1.0" "${working_dir}/initrd/usr/lib/aarch64-linux-gnu/libbz2.so.1.0"
+	cp "${ROOTFS_DIR}/usr/lib/aarch64-linux-gnu/libz.so.1" "${working_dir}/initrd/usr/lib/aarch64-linux-gnu/libz.so.1"
+	KERNEL_VERSION="$(strings "${LDK_DIR}/kernel/Image" | grep -oE "Linux version [0-9a-zA-Z\.\-]+[+]* " | cut -d\  -f 3 | head -1)"
+	if [ -z "$KERNEL_VERSION" ]; then
+		echo "Error: Could not determine KERNEL_VERSION from Image."
+		return 1
+	fi
+
+	mkdir -p "${working_dir}/initrd/lib/modules/${KERNEL_VERSION}/kernel/drivers/"
+	cp -r "${ROOTFS_DIR}/lib/modules/${KERNEL_VERSION}/kernel/drivers/nvme"  "${working_dir}/initrd/lib/modules/${KERNEL_VERSION}/kernel/drivers/"
+	cp "${ROOTFS_DIR}/lib/modules/${KERNEL_VERSION}/modules"*  "${working_dir}/initrd/lib/modules/${KERNEL_VERSION}/"
+	cp -r "${ROOTFS_DIR}/lib/modules/${KERNEL_VERSION}/kernel/drivers/spi"  "${working_dir}/initrd/lib/modules/${KERNEL_VERSION}/kernel/drivers/"
+	cp -r "${ROOTFS_DIR}/usr/lib/modules/${KERNEL_VERSION}/kernel/drivers/thermal" "${working_dir}/initrd/lib/modules/${KERNEL_VERSION}/kernel/drivers/"
+	cp -r "${ROOTFS_DIR}/usr/lib/modules/${KERNEL_VERSION}/kernel/drivers/hwmon" "${working_dir}/initrd/lib/modules/${KERNEL_VERSION}/kernel/drivers/"
+	cp -r "${ROOTFS_DIR}/usr/lib/modules/${KERNEL_VERSION}/kernel/drivers/pci" "${working_dir}/initrd/lib/modules/${KERNEL_VERSION}/kernel/drivers/"
+	cp -r "${ROOTFS_DIR}/usr/lib/modules/${KERNEL_VERSION}/kernel/drivers/phy" "${working_dir}/initrd/lib/modules/${KERNEL_VERSION}/kernel/drivers/"
+	cp -r "${ROOTFS_DIR}/usr/lib/modules/${KERNEL_VERSION}/kernel/drivers/usb" "${working_dir}/initrd/lib/modules/${KERNEL_VERSION}/kernel/drivers/"
+	cp -r "${ROOTFS_DIR}/usr/lib/modules/${KERNEL_VERSION}/kernel/net" "${working_dir}/initrd/lib/modules/${KERNEL_VERSION}/kernel/"
+	cp -r "${ROOTFS_DIR}/usr/lib/modules/${KERNEL_VERSION}/kernel/drivers/net/dummy.ko" "${working_dir}/initrd/lib/modules/${KERNEL_VERSION}/kernel/drivers/net/"
+	KERNEL_UPDATES="${ROOTFS_DIR}/usr/lib/modules/${KERNEL_VERSION}/updates"
+	INITRD_UPDATES="${working_dir}/initrd/lib/modules/${KERNEL_VERSION}/updates"
+	mkdir -p "${INITRD_UPDATES}/drivers/"
+	if [ -d "${KERNEL_UPDATES}/drivers/spi" ]; then
+		cp -r "${KERNEL_UPDATES}/drivers/spi" \
+			"${INITRD_UPDATES}/drivers/"
+	fi
+	if [ -d "${KERNEL_UPDATES}/drivers/net" ]; then
+		cp -r "${KERNEL_UPDATES}/drivers/net" \
+			"${INITRD_UPDATES}/drivers/"
+	fi
+	if [ -d "${KERNEL_UPDATES}/drivers/nvpps" ]; then
+		cp -r "${KERNEL_UPDATES}/drivers/nvpps" \
+			"${INITRD_UPDATES}/drivers/"
+	fi
+	mkdir -p "${INITRD_UPDATES}/drivers/scsi/ufs/"
+	if [ -f "${KERNEL_UPDATES}/drivers/scsi/ufs/ufs-tegra.ko" ]; then
+		cp "${KERNEL_UPDATES}/drivers/scsi/ufs/ufs-tegra.ko" \
+			"${INITRD_UPDATES}/drivers/scsi/ufs/ufs-tegra.ko"
+	fi
+	if [ -f "${KERNEL_UPDATES}/drivers/scsi/ufs/ufs-tegra-provision.ko" ]; then
+		cp "${KERNEL_UPDATES}/drivers/scsi/ufs/ufs-tegra-provision.ko" \
+			"${INITRD_UPDATES}/drivers/scsi/ufs/ufs-tegra-provision.ko"
+	fi
+	mkdir -p "${INITRD_UPDATES}/drivers/pci/controller/"
+	if [ -f "${KERNEL_UPDATES}/drivers/pci/controller/pcie-tegra264.ko" ]; then
+		cp "${KERNEL_UPDATES}/drivers/pci/controller/pcie-tegra264.ko" \
+			"${INITRD_UPDATES}/drivers/pci/controller/pcie-tegra264.ko"
+	fi
+
+	echo "prepare_flash_initrd completed successfully."
+	return 0
+}
