@@ -5,8 +5,8 @@ set -euo pipefail
 
 # 主仓库（GitLab URL）
 MAIN_REPO_URL="http://192.168.1.77:1080/awesome-se/jetson/jetpack7/linux_for_tegra.git"
-MAIN_BRANCH="R39.2.1"
-MAIN_START="44c590805765a220f1a1b9fd6f37e5217ad80adb"
+MAIN_BRANCH="R39.2.2"
+MAIN_START="38593f21de7c958a0deeeeedaa5995f2b8c54ac0"
 
 # 需要 subtree 合并的四个子模块配置
 
@@ -28,7 +28,7 @@ T26_PREFIX="source/hardware/nvidia/t264/nv-public"
 
 # GitHub 推送目标
 GITHUB_URL="git@github.com:Seeed-Studio/Linux_for_Tegra.git"
-GITHUB_BRANCH="r39.2.1"
+GITHUB_BRANCH="r39.2.2"
 
 # 本地临时目录
 WORKDIR="$(pwd)/flatten_work"
@@ -45,7 +45,7 @@ GITHUB_STRIP_PATHS=(
 ### —— 脚本主体 —— ###
 
 echo "============================================"
-echo "  JetPack7 R39.2.1 GitLab → GitHub 同步工具"
+echo "  JetPack7 R39.2.2 GitLab → GitHub 同步工具"
 echo "============================================"
 echo ""
 
