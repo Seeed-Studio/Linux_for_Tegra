@@ -1,0 +1,691 @@
+{
+  "deserializers": [
+    {
+      "name": "MAX96712_Fusa_nv_C",
+      "description": "Maxim MAX96712 GMSL2 Deserializer - J26 board, CSI-C/D/A/B",
+      "i2cAddress": "0x29"
+    },
+    {
+      "name": "MAX96712_Fusa_nv_G",
+      "description": "Maxim MAX96712 GMSL2 Deserializer - J27 board, CSI-G/E",
+      "i2cAddress": "0x29"
+    }
+  ],
+  "serializers": [
+    {
+      "name": "MAX9295",
+      "description": "Maxim MAX9295D Serializer",
+      "i2cAddress": "0x40",
+      "useCDIv2API": true
+    },
+    {
+      "name": "MAX96717F",
+      "description": "Maxim MAX96717F Serializer",
+      "i2cAddress": "0x40",
+      "useCDIv2API": true
+    },
+    {
+      "name": "MAX96717",
+      "description": "Maxim MAX96717 Serializer",
+      "i2cAddress": "0x40",
+      "useCDIv2API": true
+    }
+  ],
+  "imageSensors": [
+    {
+      "name": "IMX900",
+      "description": "Sony IMX900 RGGB RAW12",
+      "i2cAddress": "0x36",
+      "virtualChannels": [
+        {
+          "cfa": "rggb",
+          "embeddedTopLines": 1,
+          "embeddedBottomLines": 0,
+          "inputFormat": "raw12",
+          "width": 2064,
+          "height": 1552,
+          "fps": 30.0,
+          "isEmbeddedDataTypeEnabled": true
+        }
+      ],
+      "isTriggerModeEnabled": true,
+      "isTPGEnabled": false,
+      "useCDIv2API": true
+    }
+  ],
+  "platformTransportSettings": [
+    {
+      "name": "jetson-thor",
+      "description": "reComputer Thor J601 (p3834 + Seeed carrier) with Seeed GMSL 4CH Extension Boards, one CSI brick per GMSL link (J27: per link pair)",
+      "boardIdPrefix": "p3834",
+      "enableMasks": [
+        "0x0001",
+        "0x0010",
+        "0x0100",
+        "0x1000",
+        "0x0011",
+        "0x1100"
+      ],
+      "transportSettings": [
+        {
+          "name": "transportSettings_jetson-thor_J26_A",
+          "type": "GMSL",
+          "description": "GMSL 4CH board on J26, link A: MAX96712 controller 0 -> csi-c (2 lanes); shares the deserializer with the other J26 transports",
+          "csiPort": "csi-c",
+          "phyMode": "dphy",
+          "desTxPort": 0,
+          "deserInfo": {
+            "name": "Max96712GmslDeserializer",
+            "i2cAddress": "0x29"
+          },
+          "powerControlInfo": {
+            "deserializerInfo": {
+              "name": "SharedGpioDeserPower",
+              "gpioPinIndex": 2097154
+            },
+            "moduleInfo": {
+              "name": "",
+              "i2cAddress": "0x28"
+            }
+          },
+          "i2cDevice": 3,
+          "desI2CPort": 0,
+          "groupInitProg": true
+        },
+        {
+          "name": "transportSettings_jetson-thor_J26_B",
+          "type": "GMSL",
+          "description": "GMSL 4CH board on J26, link B: MAX96712 controller 1 -> csi-d (2 lanes); shares the deserializer with the other J26 transports",
+          "csiPort": "csi-d",
+          "phyMode": "dphy",
+          "desTxPort": 1,
+          "deserInfo": {
+            "name": "Max96712GmslDeserializer",
+            "i2cAddress": "0x29"
+          },
+          "powerControlInfo": {
+            "deserializerInfo": {
+              "name": "SharedGpioDeserPower",
+              "gpioPinIndex": 2097154
+            },
+            "moduleInfo": {
+              "name": "",
+              "i2cAddress": "0x28"
+            }
+          },
+          "i2cDevice": 3,
+          "desI2CPort": 0,
+          "groupInitProg": true
+        },
+        {
+          "name": "transportSettings_jetson-thor_J26_C",
+          "type": "GMSL",
+          "description": "GMSL 4CH board on J26, link C: MAX96712 controller 2 -> csi-a (2 lanes); shares the deserializer with the other J26 transports",
+          "csiPort": "csi-a",
+          "phyMode": "dphy",
+          "desTxPort": 2,
+          "deserInfo": {
+            "name": "Max96712GmslDeserializer",
+            "i2cAddress": "0x29"
+          },
+          "powerControlInfo": {
+            "deserializerInfo": {
+              "name": "SharedGpioDeserPower",
+              "gpioPinIndex": 2097154
+            },
+            "moduleInfo": {
+              "name": "",
+              "i2cAddress": "0x28"
+            }
+          },
+          "i2cDevice": 3,
+          "desI2CPort": 0,
+          "groupInitProg": true
+        },
+        {
+          "name": "transportSettings_jetson-thor_J26_D",
+          "type": "GMSL",
+          "description": "GMSL 4CH board on J26, link D: MAX96712 controller 3 -> csi-b (2 lanes); shares the deserializer with the other J26 transports",
+          "csiPort": "csi-b",
+          "phyMode": "dphy",
+          "desTxPort": 3,
+          "deserInfo": {
+            "name": "Max96712GmslDeserializer",
+            "i2cAddress": "0x29"
+          },
+          "powerControlInfo": {
+            "deserializerInfo": {
+              "name": "SharedGpioDeserPower",
+              "gpioPinIndex": 2097154
+            },
+            "moduleInfo": {
+              "name": "",
+              "i2cAddress": "0x28"
+            }
+          },
+          "i2cDevice": 3,
+          "desI2CPort": 0,
+          "groupInitProg": true
+        },
+        {
+          "name": "transportSettings_jetson-thor_J27_AB",
+          "type": "GMSL",
+          "description": "GMSL 4CH board on J27, links A+B: MAX96712 controller 0 -> csi-g (2 lanes); shares the deserializer with the other J27 transports",
+          "csiPort": "csi-g",
+          "phyMode": "dphy",
+          "desTxPort": 0,
+          "deserInfo": {
+            "name": "Max96712GmslDeserializer",
+            "i2cAddress": "0x29"
+          },
+          "powerControlInfo": {
+            "deserializerInfo": {
+              "name": "SharedGpioDeserPower",
+              "gpioPinIndex": 6422530
+            },
+            "moduleInfo": {
+              "name": "",
+              "i2cAddress": "0x28"
+            }
+          },
+          "i2cDevice": 9,
+          "desI2CPort": 0,
+          "groupInitProg": true
+        },
+        {
+          "name": "transportSettings_jetson-thor_J27_CD",
+          "type": "GMSL",
+          "description": "GMSL 4CH board on J27, links C+D: MAX96712 controller 2 -> csi-e (2 lanes); shares the deserializer with the other J27 transports",
+          "csiPort": "csi-e",
+          "phyMode": "dphy",
+          "desTxPort": 2,
+          "deserInfo": {
+            "name": "Max96712GmslDeserializer",
+            "i2cAddress": "0x29"
+          },
+          "powerControlInfo": {
+            "deserializerInfo": {
+              "name": "SharedGpioDeserPower",
+              "gpioPinIndex": 6422530
+            },
+            "moduleInfo": {
+              "name": "",
+              "i2cAddress": "0x28"
+            }
+          },
+          "i2cDevice": 9,
+          "desI2CPort": 0,
+          "groupInitProg": true
+        }
+      ]
+    }
+  ],
+  "cameraConfigs": [
+    {
+      "name": "SHW3G",
+      "type": "GMSL",
+      "description": "IMX900 + MAX96717, hardware 54MHz, fixed-mode free run",
+      "moduleDriverName": "SHW3G",
+      "serInfo": {
+        "name": "MAX96717",
+        "i2cAddress": "0x40"
+      },
+      "linkMode": "LINK_MODE_GMSL2_6GBPS",
+      "fsyncMode": "osc_manual",
+      "mipiSettings": {
+        "dphyRate": 2500000,
+        "phyMode": "dphy"
+      },
+      "sensorInfo": [
+        {
+          "name": "IMX900",
+          "description": "Sony IMX900 RGGB RAW12",
+          "i2cAddress": "0x36",
+          "numContext": 1,
+          "virtualChannels": [
+            {
+              "cfa": "rggb",
+              "embeddedTopLines": 1,
+              "embeddedBottomLines": 0,
+              "inputFormat": "raw12",
+              "width": 2064,
+              "height": 1552,
+              "fps": 30.0,
+              "isEmbeddedDataTypeEnabled": true
+            }
+          ]
+        }
+      ],
+      "eepromInfo": {
+        "name": "BR24H128",
+        "i2cAddress": "0x50"
+      }
+    },
+    {
+      "name": "SHW3G_60FPS",
+      "type": "GMSL",
+      "description": "IMX900 + MAX96717, RAW10 60 fps, fixed-mode free run",
+      "moduleDriverName": "SHW3G_60FPS",
+      "serInfo": {
+        "name": "MAX96717",
+        "i2cAddress": "0x40"
+      },
+      "linkMode": "LINK_MODE_GMSL2_6GBPS",
+      "fsyncMode": "osc_manual",
+      "mipiSettings": {
+        "dphyRate": 2500000,
+        "phyMode": "dphy"
+      },
+      "sensorInfo": [
+        {
+          "name": "IMX900",
+          "description": "Sony IMX900 RGGB RAW10",
+          "i2cAddress": "0x36",
+          "numContext": 1,
+          "virtualChannels": [
+            {
+              "cfa": "rggb",
+              "embeddedTopLines": 1,
+              "embeddedBottomLines": 0,
+              "inputFormat": "raw10",
+              "width": 2064,
+              "height": 1552,
+              "fps": 60.023,
+              "isEmbeddedDataTypeEnabled": true
+            }
+          ]
+        }
+      ],
+      "eepromInfo": {
+        "name": "BR24H128",
+        "i2cAddress": "0x50"
+      }
+    },
+    {
+      "name": "SHW3G_8CH",
+      "type": "GMSL",
+      "description": "SHW3G RAW12 30 fps; sensor id = J26 links A-D, then J27 links A-D",
+      "transportSettings": [
+        {
+          "name": "transportSettings_jetson-thor_J26_A",
+          "type": "GMSL",
+          "csiPort": "csi-c",
+          "phyMode": "dphy",
+          "desTxPort": 0,
+          "deserInfo": {
+            "name": "Max96712GmslDeserializer",
+            "i2cAddress": "0x29"
+          },
+          "powerControlInfo": {
+            "deserializerInfo": {
+              "name": "SharedGpioDeserPower",
+              "gpioPinIndex": 2097154
+            },
+            "moduleInfo": {
+              "name": "",
+              "i2cAddress": "0x28"
+            }
+          },
+          "i2cDevice": 3,
+          "desI2CPort": 0,
+          "groupInitProg": true
+        },
+        {
+          "name": "transportSettings_jetson-thor_J26_B",
+          "type": "GMSL",
+          "csiPort": "csi-d",
+          "phyMode": "dphy",
+          "desTxPort": 1,
+          "deserInfo": {
+            "name": "Max96712GmslDeserializer",
+            "i2cAddress": "0x29"
+          },
+          "powerControlInfo": {
+            "deserializerInfo": {
+              "name": "SharedGpioDeserPower",
+              "gpioPinIndex": 2097154
+            },
+            "moduleInfo": {
+              "name": "",
+              "i2cAddress": "0x28"
+            }
+          },
+          "i2cDevice": 3,
+          "desI2CPort": 0,
+          "groupInitProg": true
+        },
+        {
+          "name": "transportSettings_jetson-thor_J26_C",
+          "type": "GMSL",
+          "csiPort": "csi-a",
+          "phyMode": "dphy",
+          "desTxPort": 2,
+          "deserInfo": {
+            "name": "Max96712GmslDeserializer",
+            "i2cAddress": "0x29"
+          },
+          "powerControlInfo": {
+            "deserializerInfo": {
+              "name": "SharedGpioDeserPower",
+              "gpioPinIndex": 2097154
+            },
+            "moduleInfo": {
+              "name": "",
+              "i2cAddress": "0x28"
+            }
+          },
+          "i2cDevice": 3,
+          "desI2CPort": 0,
+          "groupInitProg": true
+        },
+        {
+          "name": "transportSettings_jetson-thor_J26_D",
+          "type": "GMSL",
+          "csiPort": "csi-b",
+          "phyMode": "dphy",
+          "desTxPort": 3,
+          "deserInfo": {
+            "name": "Max96712GmslDeserializer",
+            "i2cAddress": "0x29"
+          },
+          "powerControlInfo": {
+            "deserializerInfo": {
+              "name": "SharedGpioDeserPower",
+              "gpioPinIndex": 2097154
+            },
+            "moduleInfo": {
+              "name": "",
+              "i2cAddress": "0x28"
+            }
+          },
+          "i2cDevice": 3,
+          "desI2CPort": 0,
+          "groupInitProg": true
+        },
+        {
+          "name": "transportSettings_jetson-thor_J27_AB",
+          "type": "GMSL",
+          "csiPort": "csi-g",
+          "phyMode": "dphy",
+          "desTxPort": 0,
+          "deserInfo": {
+            "name": "Max96712GmslDeserializer",
+            "i2cAddress": "0x29"
+          },
+          "powerControlInfo": {
+            "deserializerInfo": {
+              "name": "SharedGpioDeserPower",
+              "gpioPinIndex": 6422530
+            },
+            "moduleInfo": {
+              "name": "",
+              "i2cAddress": "0x28"
+            }
+          },
+          "i2cDevice": 9,
+          "desI2CPort": 0,
+          "groupInitProg": true
+        },
+        {
+          "name": "transportSettings_jetson-thor_J27_CD",
+          "type": "GMSL",
+          "csiPort": "csi-e",
+          "phyMode": "dphy",
+          "desTxPort": 2,
+          "deserInfo": {
+            "name": "Max96712GmslDeserializer",
+            "i2cAddress": "0x29"
+          },
+          "powerControlInfo": {
+            "deserializerInfo": {
+              "name": "SharedGpioDeserPower",
+              "gpioPinIndex": 6422530
+            },
+            "moduleInfo": {
+              "name": "",
+              "i2cAddress": "0x28"
+            }
+          },
+          "i2cDevice": 9,
+          "desI2CPort": 0,
+          "groupInitProg": true
+        }
+      ],
+      "cameraModules": [
+        {
+          "name": "SHW3G",
+          "linkIndex": 0,
+          "transportIndex": 0
+        },
+        {
+          "name": "SHW3G",
+          "linkIndex": 1,
+          "transportIndex": 1
+        },
+        {
+          "name": "SHW3G",
+          "linkIndex": 2,
+          "transportIndex": 2
+        },
+        {
+          "name": "SHW3G",
+          "linkIndex": 3,
+          "transportIndex": 3
+        },
+        {
+          "name": "SHW3G",
+          "linkIndex": 0,
+          "transportIndex": 4
+        },
+        {
+          "name": "SHW3G",
+          "linkIndex": 1,
+          "transportIndex": 4
+        },
+        {
+          "name": "SHW3G",
+          "linkIndex": 2,
+          "transportIndex": 5
+        },
+        {
+          "name": "SHW3G",
+          "linkIndex": 3,
+          "transportIndex": 5
+        }
+      ]
+    },
+    {
+      "name": "SHW3G_8CH_60FPS",
+      "type": "GMSL",
+      "description": "SHW3G RAW10 60 fps; sensor id = J26 links A-D, then J27 links A-D. J27 links A+B (and C+D) share one 2-lane brick: one 60 fps camera per pair",
+      "transportSettings": [
+        {
+          "name": "transportSettings_jetson-thor_J26_A",
+          "type": "GMSL",
+          "csiPort": "csi-c",
+          "phyMode": "dphy",
+          "desTxPort": 0,
+          "deserInfo": {
+            "name": "Max96712GmslDeserializer",
+            "i2cAddress": "0x29"
+          },
+          "powerControlInfo": {
+            "deserializerInfo": {
+              "name": "SharedGpioDeserPower",
+              "gpioPinIndex": 2097154
+            },
+            "moduleInfo": {
+              "name": "",
+              "i2cAddress": "0x28"
+            }
+          },
+          "i2cDevice": 3,
+          "desI2CPort": 0,
+          "groupInitProg": true
+        },
+        {
+          "name": "transportSettings_jetson-thor_J26_B",
+          "type": "GMSL",
+          "csiPort": "csi-d",
+          "phyMode": "dphy",
+          "desTxPort": 1,
+          "deserInfo": {
+            "name": "Max96712GmslDeserializer",
+            "i2cAddress": "0x29"
+          },
+          "powerControlInfo": {
+            "deserializerInfo": {
+              "name": "SharedGpioDeserPower",
+              "gpioPinIndex": 2097154
+            },
+            "moduleInfo": {
+              "name": "",
+              "i2cAddress": "0x28"
+            }
+          },
+          "i2cDevice": 3,
+          "desI2CPort": 0,
+          "groupInitProg": true
+        },
+        {
+          "name": "transportSettings_jetson-thor_J26_C",
+          "type": "GMSL",
+          "csiPort": "csi-a",
+          "phyMode": "dphy",
+          "desTxPort": 2,
+          "deserInfo": {
+            "name": "Max96712GmslDeserializer",
+            "i2cAddress": "0x29"
+          },
+          "powerControlInfo": {
+            "deserializerInfo": {
+              "name": "SharedGpioDeserPower",
+              "gpioPinIndex": 2097154
+            },
+            "moduleInfo": {
+              "name": "",
+              "i2cAddress": "0x28"
+            }
+          },
+          "i2cDevice": 3,
+          "desI2CPort": 0,
+          "groupInitProg": true
+        },
+        {
+          "name": "transportSettings_jetson-thor_J26_D",
+          "type": "GMSL",
+          "csiPort": "csi-b",
+          "phyMode": "dphy",
+          "desTxPort": 3,
+          "deserInfo": {
+            "name": "Max96712GmslDeserializer",
+            "i2cAddress": "0x29"
+          },
+          "powerControlInfo": {
+            "deserializerInfo": {
+              "name": "SharedGpioDeserPower",
+              "gpioPinIndex": 2097154
+            },
+            "moduleInfo": {
+              "name": "",
+              "i2cAddress": "0x28"
+            }
+          },
+          "i2cDevice": 3,
+          "desI2CPort": 0,
+          "groupInitProg": true
+        },
+        {
+          "name": "transportSettings_jetson-thor_J27_AB",
+          "type": "GMSL",
+          "csiPort": "csi-g",
+          "phyMode": "dphy",
+          "desTxPort": 0,
+          "deserInfo": {
+            "name": "Max96712GmslDeserializer",
+            "i2cAddress": "0x29"
+          },
+          "powerControlInfo": {
+            "deserializerInfo": {
+              "name": "SharedGpioDeserPower",
+              "gpioPinIndex": 6422530
+            },
+            "moduleInfo": {
+              "name": "",
+              "i2cAddress": "0x28"
+            }
+          },
+          "i2cDevice": 9,
+          "desI2CPort": 0,
+          "groupInitProg": true
+        },
+        {
+          "name": "transportSettings_jetson-thor_J27_CD",
+          "type": "GMSL",
+          "csiPort": "csi-e",
+          "phyMode": "dphy",
+          "desTxPort": 2,
+          "deserInfo": {
+            "name": "Max96712GmslDeserializer",
+            "i2cAddress": "0x29"
+          },
+          "powerControlInfo": {
+            "deserializerInfo": {
+              "name": "SharedGpioDeserPower",
+              "gpioPinIndex": 6422530
+            },
+            "moduleInfo": {
+              "name": "",
+              "i2cAddress": "0x28"
+            }
+          },
+          "i2cDevice": 9,
+          "desI2CPort": 0,
+          "groupInitProg": true
+        }
+      ],
+      "cameraModules": [
+        {
+          "name": "SHW3G_60FPS",
+          "linkIndex": 0,
+          "transportIndex": 0
+        },
+        {
+          "name": "SHW3G_60FPS",
+          "linkIndex": 1,
+          "transportIndex": 1
+        },
+        {
+          "name": "SHW3G_60FPS",
+          "linkIndex": 2,
+          "transportIndex": 2
+        },
+        {
+          "name": "SHW3G_60FPS",
+          "linkIndex": 3,
+          "transportIndex": 3
+        },
+        {
+          "name": "SHW3G_60FPS",
+          "linkIndex": 0,
+          "transportIndex": 4
+        },
+        {
+          "name": "SHW3G_60FPS",
+          "linkIndex": 1,
+          "transportIndex": 4
+        },
+        {
+          "name": "SHW3G_60FPS",
+          "linkIndex": 2,
+          "transportIndex": 5
+        },
+        {
+          "name": "SHW3G_60FPS",
+          "linkIndex": 3,
+          "transportIndex": 5
+        }
+      ]
+    }
+  ]
+}

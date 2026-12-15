@@ -123,6 +123,17 @@ stages:
   - cp extra_scripts/zedx/zedx_ar0234.nito rootfs/var/nvidia/nvcam/settings/zedx_ar0234.nito
   - mkdir -p rootfs/etc/systemd/system/nvargus-daemon.service.d
   - cp extra_scripts/zedx/zedx-nito.conf rootfs/etc/systemd/system/nvargus-daemon.service.d/zedx-nito.conf
+  # SENSING SHW3G SIPL support (reComputer Thor J601 only): SENSING UDDF drivers
+  # (prebuilt from SENSING's source with Seeed's J601 changes, see
+  # extra_scripts/sensing/sipl/VERSION.md), SIPL NITOs and the J601 platform
+  # JSONs. NVIDIA's nvsipl_camera and Camera HAL are used as shipped; SIPL only loads
+  # UDDF drivers from /usr/lib/nvsipl_drv, so SENSING's replace NVIDIA's same-name ones.
+  - >
+    if [[ "$CONFIG" == recomputer-thor-carrier-j601* ]]; then
+      install -D -m 0644 -t rootfs/usr/lib/nvsipl_drv extra_scripts/sensing/sipl/driver/*.so;
+      install -D -m 0644 -t rootfs/var/nvidia/nvcam/settings/sipl extra_scripts/sensing/sipl/nito/*.nito;
+      install -D -m 0644 -t rootfs/opt/sensing-sipl extra_scripts/sensing/sipl/query/j601/shw3g.json extra_scripts/sensing/sipl/query/j601/shw3g-ext.json;
+    fi
   # ZED X userspace support: daemons, services, udev rule, IMU boot fix.
   - install -m 0755 extra_scripts/zedx/ZEDX_Driver extra_scripts/zedx/ZEDX_Daemon extra_scripts/zedx/IMU_Daemon rootfs/usr/sbin/
   - cp extra_scripts/zedx/driver_zed_loader.service extra_scripts/zedx/zed_x_daemon.service extra_scripts/zedx/IMU_Daemon.service extra_scripts/zedx/bmi088-rebind.service rootfs/etc/systemd/system/
@@ -156,6 +167,7 @@ stages:
       cp ../kernel/dtb/tegra264-p4071-camera-* ../rootfs/boot/;
       cp ../kernel/dtb/tegra264-p4071-0000+p3834-xxxx-csi.dtbo ../rootfs/boot/;
       cp ../kernel/dtb/tegra264-stereolabs-zedx-j601-overlay.dtbo ../rootfs/boot/;
+      cp ../kernel/dtb/tegra264-sensing-shw3g-j601-overlay.dtbo ../rootfs/boot/;
     else
       cp ../kernel/dtb/tegra234-seeed-gmsl* ../rootfs/boot/;
       cp ../kernel/dtb/tegra234-seeed-orbbec-335lg-overlay.dtbo ../rootfs/boot/;
@@ -270,6 +282,17 @@ stages:
   - cp extra_scripts/zedx/zedx_ar0234.nito rootfs/var/nvidia/nvcam/settings/zedx_ar0234.nito
   - mkdir -p rootfs/etc/systemd/system/nvargus-daemon.service.d
   - cp extra_scripts/zedx/zedx-nito.conf rootfs/etc/systemd/system/nvargus-daemon.service.d/zedx-nito.conf
+  # SENSING SHW3G SIPL support (reComputer Thor J601 only): SENSING UDDF drivers
+  # (prebuilt from SENSING's source with Seeed's J601 changes, see
+  # extra_scripts/sensing/sipl/VERSION.md), SIPL NITOs and the J601 platform
+  # JSONs. NVIDIA's nvsipl_camera and Camera HAL are used as shipped; SIPL only loads
+  # UDDF drivers from /usr/lib/nvsipl_drv, so SENSING's replace NVIDIA's same-name ones.
+  - >
+    if [[ "$CONFIG" == recomputer-thor-carrier-j601* ]]; then
+      install -D -m 0644 -t rootfs/usr/lib/nvsipl_drv extra_scripts/sensing/sipl/driver/*.so;
+      install -D -m 0644 -t rootfs/var/nvidia/nvcam/settings/sipl extra_scripts/sensing/sipl/nito/*.nito;
+      install -D -m 0644 -t rootfs/opt/sensing-sipl extra_scripts/sensing/sipl/query/j601/shw3g.json extra_scripts/sensing/sipl/query/j601/shw3g-ext.json;
+    fi
   # record the OTA payload name and commit info of seeed to target rootfs.
   - echo "# Seeed OTA Name ota_$CONFIG-$OTA_BASE_VER-to-$JETSONVER-$DATE_STR.tar.gz" >> ./rootfs/etc/nv_tegra_release
   - echo "# branch $CI_COMMIT_REF_NAME" >> ./rootfs/etc/nv_tegra_release
@@ -298,6 +321,7 @@ stages:
       cp ../kernel/dtb/tegra264-p4071-camera-* ../rootfs/boot/;
       cp ../kernel/dtb/tegra264-p4071-0000+p3834-xxxx-csi.dtbo ../rootfs/boot/;
       cp ../kernel/dtb/tegra264-stereolabs-zedx-j601-overlay.dtbo ../rootfs/boot/;
+      cp ../kernel/dtb/tegra264-sensing-shw3g-j601-overlay.dtbo ../rootfs/boot/;
     else
       cp ../kernel/dtb/tegra234-seeed-gmsl* ../rootfs/boot/;
       cp ../kernel/dtb/tegra234-seeed-orbbec-335lg-overlay.dtbo ../rootfs/boot/;

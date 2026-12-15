@@ -7,6 +7,7 @@ cp ./kernel_out/build/nvidia-public/devicetree/generic-dtbs/tegra264-p4071-0000+
 cp ./kernel_out/build/nvidia-public/devicetree/generic-dtbs/tegra264-p4071-camera-maxim-3g-overlay.dtbo ../kernel/dtb/
 cp ./kernel_out/build/nvidia-public/devicetree/generic-dtbs/tegra264-p4071-camera-maxim-6g-overlay.dtbo ../kernel/dtb/
 cp ./kernel_out/build/nvidia-public/devicetree/generic-dtbs/tegra264-stereolabs-zedx-j601-overlay.dtbo ../kernel/dtb/
+cp ./kernel_out/build/nvidia-public/devicetree/generic-dtbs/tegra264-sensing-shw3g-j601-overlay.dtbo ../kernel/dtb/
 cp ./kernel_out/build/nvidia-public/devicetree/generic-dtbs/tegra264-p4071-0000+p3834-xxxx-csi.dtbo ../kernel/dtb/
 
 # Orin (tegra234) carrier board device trees + overlays - from R36.5.0
