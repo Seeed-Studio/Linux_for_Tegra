@@ -1,3 +1,6 @@
+include:
+  - local: '/extra_scripts/checkout-mount-guard.yml'
+
 variables:
   CONFIG: ""
   BOARDID: ""
@@ -15,9 +18,6 @@ variables:
   UPDATE_DRV_DEPEND: "1"
   KCFLAGS: ""
   OTA_BASE_VER: "" # base BSP version of devices to be OTA-upgraded, e.g. R36-3/R36-4/R36-5; set when triggering the ota-payload job
-
-default:
-  timeout: 3h
 
 stages:
   - jetson-agx-thor-devkit
@@ -99,8 +99,7 @@ stages:
   - id 
   - export DATE_STR=$(TZ='Asia/Hong_Kong' date +%Y-%m-%d)
   # clean the rootfs for every image
-  - mkdir -p rootfs
-  - rm -rf rootfs/*
+  - bash extra_scripts/ci_reset_rootfs.sh "$CI_PROJECT_DIR"
   - wget  http://192.168.1.77/jetson/$ROOTFS_NAME -q
   - tar xpf $ROOTFS_NAME -C rootfs
   # this is special for jetson orin nano 4g
@@ -197,35 +196,7 @@ stages:
   # install user custom package(optional)
   - sed -i "s/<SOC>/$SOC/g" rootfs/etc/apt/sources.list.d/nvidia-l4t-apt-source.list
   - sudo sed -i 's| --noplugin=[^ ]*||' rootfs/lib/systemd/system/bluetooth.service.d/nv-bluetooth-service.conf
-  - mount --bind /sys ./rootfs/sys
-  - mount --bind /dev ./rootfs/dev
-  - mount --bind /dev/pts ./rootfs/dev/pts
-  - mount --bind /proc ./rootfs/proc
-  - cp /usr/bin/qemu-aarch64-static rootfs/usr/bin/
-  - cp extra_scripts/rootfs_magic.sh rootfs
-  # freeze NVIDIA apt packages to the BSP version (L4T 39.2.2 + JP 7.2.2-b56)
-  - mkdir -p rootfs/etc/apt/preferences.d
-  - cp extra_scripts/99-seeed-freeze-jp.pref rootfs/etc/apt/preferences.d/
-  - cp extra_scripts/bluetooth-auto-trust_1.1-1.deb rootfs
-  - chroot rootfs dpkg -i bluetooth-auto-trust_1.1-1.deb || true
-  - >
-    if [ $INSTALL_NV_JP == "1" ]; then
-      chroot rootfs /rootfs_magic.sh || true
-    fi
-  #update kernel module dependencies
-  - KER_NUM=`basename $(find ./rootfs/lib/modules -mindepth 1 -maxdepth 1 -type d)`
-  - >
-    if [ $UPDATE_DRV_DEPEND == "1" ]; then
-      echo "current kernel number $KER_NUM"
-      sudo chroot rootfs depmod -a  $KER_NUM
-    fi
-  - umount ./rootfs/sys
-  - umount ./rootfs/dev/pts
-  - umount ./rootfs/dev
-  - umount ./rootfs/proc
-  - rm rootfs/rootfs_magic.sh
-  - rm rootfs/usr/bin/qemu-aarch64-static
-  - rm rootfs/bluetooth-auto-trust_1.1-1.deb
+  - bash extra_scripts/ci_customize_rootfs.sh "$CI_PROJECT_DIR"
   # package the image for qspi & nvme flash
   - >
     if [ "$SOC" == "t264" ]; then
@@ -277,8 +248,7 @@ stages:
   - git submodule update --init --recursive
   - export DATE_STR=$(TZ='Asia/Hong_Kong' date +%Y-%m-%d)
   # clean the rootfs for every build
-  - mkdir -p rootfs
-  - rm -rf rootfs/*
+  - bash extra_scripts/ci_reset_rootfs.sh "$CI_PROJECT_DIR"
   - wget  http://192.168.1.77/jetson/$ROOTFS_NAME -q
   - tar xpf $ROOTFS_NAME -C rootfs
   # this is special for jetson orin nano 4g
@@ -351,35 +321,7 @@ stages:
   # install user custom package(optional)
   - sed -i "s/<SOC>/$SOC/g" rootfs/etc/apt/sources.list.d/nvidia-l4t-apt-source.list
   - sudo sed -i 's| --noplugin=[^ ]*||' rootfs/lib/systemd/system/bluetooth.service.d/nv-bluetooth-service.conf
-  - mount --bind /sys ./rootfs/sys
-  - mount --bind /dev ./rootfs/dev
-  - mount --bind /dev/pts ./rootfs/dev/pts
-  - mount --bind /proc ./rootfs/proc
-  - cp /usr/bin/qemu-aarch64-static rootfs/usr/bin/
-  - cp extra_scripts/rootfs_magic.sh rootfs
-  # freeze NVIDIA apt packages to the BSP version (L4T 39.2.2 + JP 7.2.2-b56)
-  - mkdir -p rootfs/etc/apt/preferences.d
-  - cp extra_scripts/99-seeed-freeze-jp.pref rootfs/etc/apt/preferences.d/
-  - cp extra_scripts/bluetooth-auto-trust_1.1-1.deb rootfs
-  - chroot rootfs dpkg -i bluetooth-auto-trust_1.1-1.deb || true
-  - >
-    if [ $INSTALL_NV_JP == "1" ]; then
-      chroot rootfs /rootfs_magic.sh || true
-    fi
-  #update kernel module dependencies
-  - KER_NUM=`basename $(find ./rootfs/lib/modules -mindepth 1 -maxdepth 1 -type d)`
-  - >
-    if [ $UPDATE_DRV_DEPEND == "1" ]; then
-      echo "current kernel number $KER_NUM"
-      sudo chroot rootfs depmod -a  $KER_NUM
-    fi
-  - umount ./rootfs/sys
-  - umount ./rootfs/dev/pts
-  - umount ./rootfs/dev
-  - umount ./rootfs/proc
-  - rm rootfs/rootfs_magic.sh
-  - rm rootfs/usr/bin/qemu-aarch64-static
-  - rm rootfs/bluetooth-auto-trust_1.1-1.deb
+  - bash extra_scripts/ci_customize_rootfs.sh "$CI_PROJECT_DIR"
   # generate the OTA payload package (covers all SKUs listed in ota_board_specs.conf)
   - >
     sudo -E ./tools/ota_tools/version_upgrade/l4t_generate_ota_package.sh \
@@ -416,7 +358,6 @@ stages:
 
 jetson-agx-thor-devkit:
   stage: jetson-agx-thor-devkit
-  timeout: 3h
   rules:
     - if: '$CI_COMMIT_TAG'
       when: on_success
@@ -440,7 +381,6 @@ jetson-agx-thor-devkit:
 
 recomputer-thor-carrier-j6015:
   stage: recomputer-thor-carrier-j6015
-  timeout: 3h
   rules:
     - if: '$CI_COMMIT_TAG'
       when: on_success
@@ -467,7 +407,6 @@ recomputer-thor-carrier-j6015:
 
 recomputer-thor-carrier-j6014:
   stage: recomputer-thor-carrier-j6014
-  timeout: 3h
   rules:
     - if: '$CI_COMMIT_TAG'
       when: on_success
@@ -1707,7 +1646,7 @@ build-rt-kernel-deb:
     - export ARCH=arm64
     - export CROSS_COMPILE=`realpath .`/l4t-gcc/aarch64--glibc--stable-2022.08-1/bin/aarch64-buildroot-linux-gnu-
     # clean rootfs for the RT modules install
-    - rm -rf rootfs/*
+    - bash extra_scripts/ci_reset_rootfs.sh "$CI_PROJECT_DIR"
     - wget  http://192.168.1.77/jetson/$ROOTFS_NAME -q
     - tar xpf $ROOTFS_NAME -C rootfs
     # build RT kernel (same as image build, but with -r)
@@ -1731,7 +1670,6 @@ build-rt-kernel-deb:
 
 build-ota-payload:
   stage: ota-payload
-  timeout: 3h
   rules:
     - if: '$START_TASK == "ota-payload"'
       when: on_success

@@ -1,0 +1,40 @@
+default:
+  hooks:
+    pre_get_sources_script:
+      # Checkout can clean a reused workspace before any repository script is available.
+      - |
+        case "${CI_PROJECT_DIR:-}" in
+          /*) checkout_dir=$CI_PROJECT_DIR ;;
+          *) printf 'CI_PROJECT_DIR must be an absolute path\n' >&2; exit 1 ;;
+        esac
+        if [ -d "$checkout_dir" ]; then
+          checkout_dir=$(CDPATH='' cd -P -- "$checkout_dir" && pwd -P) || exit 1
+        fi
+        if ! CI_MOUNT_DIRECTORY="$checkout_dir" awk '
+          BEGIN {
+            path = ENVIRON["CI_MOUNT_DIRECTORY"]
+            escape[" "] = "\\040"
+            escape["\t"] = "\\011"
+            escape["\n"] = "\\012"
+            escape["\\"] = "\\134"
+            for (i = 1; i <= length(path); i++) {
+              char = substr(path, i, 1)
+              escaped = char in escape ? escape[char] : char
+              directory = directory escaped
+            }
+            if (directory == "/") failed = 1
+          }
+          {
+            for (separator = 7; separator <= NF && $separator != "-"; separator++) {}
+            if (separator + 3 > NF) {
+              failed = 1
+            } else if ($5 == directory || index($5, directory "/") == 1) {
+              printf "CI job %s: mount %s (%s)\n", ENVIRON["CI_JOB_ID"], $5, $(separator + 1)
+              failed = 1
+            }
+          }
+          END { if (failed || NR == 0) exit 1 }
+        ' /proc/self/mountinfo >&2; then
+          printf 'Checkout blocked by a mount or failed mount check under %s\n' "$checkout_dir" >&2
+          exit 1
+        fi
