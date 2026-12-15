@@ -1,7 +1,7 @@
-# Seeed version-freeze policy for JetPack/L4T apt packages (BSP r39.2.1).
+# Seeed version-freeze policy for JetPack/L4T apt packages (BSP r39.2.2).
 #
 # Freezes the whole NVIDIA stack to the version validated with this BSP:
-# L4T 39.2.1 + JetPack 7.2.1-b49. Pin-Priority 1001 forces these versions to
+# L4T 39.2.2 + JetPack 7.2.2-b56. Pin-Priority 1001 forces these versions to
 # be the apt candidate, so `apt install nvidia-jetpack` and any later
 # `apt upgrade` (also for end users, since this file ships in the image)
 # stay on the frozen set instead of pulling the newest r39.2.x packages.
@@ -14,30 +14,42 @@
 #
 # Regenerate this file when the BSP moves to a new L4T/JP release.
 # Values below resolved from the dependency closure of nvidia-jetpack
-# 7.2.1-b49 in the r39.2 apt suites (common + som) at generation time.
+# 7.2.2-b56 in the r39.2 apt suites (common + som) at generation time.
 
-# ---- L4T base (som suite): freeze at 39.2.1 ----
+# ---- L4T base (som suite): freeze at 39.2.2 ----
 Package: nvidia-l4t-*
-Pin: version 39.2.1-*
+Pin: version 39.2.2-*
 Pin-Priority: 1001
 
-Package: nvidia-l4t-kernel* nvidia-l4t-display-kernel nvidia-l4t-initrd
-Pin: version 6.8.12-tegra-39.2.1-*
+# ---- CUDA debugging support (off-cycle from L4T base) ----
+Package: nvidia-l4t-cudadebuggingsupport
+Pin: version 13.2-37290934.0
 Pin-Priority: 1001
 
-# ---- JetPack metas: freeze at 7.2.1-b49 ----
-Package: nvidia-jetpack nvidia-jetpack-runtime nvidia-jetpack-dev nvidia-cuda nvidia-cuda-dev nvidia-cudnn nvidia-cudnn-dev nvidia-tensorrt nvidia-tensorrt-dev nvidia-opencv nvidia-opencv-dev nvidia-vpi nvidia-vpi-dev nvidia-cupva nvidia-cupva-dev nvidia-container nvidia-container-dev nvidia-nsight-systems nvidia-nsight-systems-dev
-Pin: version 7.2.1-b49
+# NOTE vs 7.2.1 file: nvidia-l4t-initrd dropped from this stanza — its
+# version scheme is 39.2.2-* (not 6.8.12-tegra-*), so it is frozen by the
+# nvidia-l4t-* stanza above; pinning it to 6.8.12-tegra-39.2.2-* would
+# never match any published version.
+Package: nvidia-l4t-kernel* nvidia-l4t-display-kernel
+Pin: version 6.8.12-tegra-39.2.2-*
 Pin-Priority: 1001
 
-# ---- OpenCV: b49 era ----
+# ---- JetPack metas: freeze at 7.2.2-b56 ----
+# NOTE vs 7.2.1-b49: nvidia-cupva-dev / nvidia-container-dev /
+# nvidia-nsight-systems-dev no longer exist in the r39.2 suites; the b56
+# metas depend only on the runtime metas listed here.
+Package: nvidia-jetpack nvidia-jetpack-runtime nvidia-jetpack-dev nvidia-cuda nvidia-cuda-dev nvidia-cudnn nvidia-cudnn-dev nvidia-tensorrt nvidia-tensorrt-dev nvidia-opencv nvidia-opencv-dev nvidia-vpi nvidia-vpi-dev nvidia-cupva nvidia-container nvidia-nsight-systems
+Pin: version 7.2.2-b56
+Pin-Priority: 1001
+
+# ---- OpenCV: b56 era (unchanged from b49) ----
 Package: libopencv libopencv-dev libopencv-python libopencv-samples opencv-licenses opencv-samples-data
 Pin: version 4.8.0-4-g18251aa
 Pin-Priority: 1001
 
-# ---- VPI / PVA: b49 era ----
+# ---- VPI / PVA: b56 era ----
 Package: libnvvpi4 python3.12-vpi4 vpi4-dev vpi4-samples vpi4-python-src
-Pin: version 4.1.4
+Pin: version 4.1.6
 Pin-Priority: 1001
 
 Package: pva-sdk-2.9-l4t
@@ -48,39 +60,70 @@ Package: pva-allow-2
 Pin: version 2.0.5
 Pin-Priority: 1001
 
-# ---- cuDNN: b49 era ----
+# ---- cuDNN: b56 era (unchanged from b49) ----
 Package: libcudnn9-cuda-13 libcudnn9-dev-cuda-13 libcudnn9-headers-cuda-13 libcudnn9-samples
 Pin: version 9.20.0.46-1
 Pin-Priority: 1001
 
-# ---- TensorRT: b49 era ----
-Package: tensorrt tensorrt-libs libnvinfer-bin libnvinfer-dev libnvinfer-dispatch-dev libnvinfer-dispatch10 libnvinfer-headers-dev libnvinfer-headers-plugin-dev libnvinfer-headers-python-plugin-dev libnvinfer-lean-dev libnvinfer-lean10 libnvinfer-plugin-dev libnvinfer-plugin10 libnvinfer-safe-headers-dev libnvinfer-vc-plugin-dev libnvinfer-vc-plugin10 libnvinfer10 libnvonnxparsers-dev libnvonnxparsers10 python3-libnvinfer python3-libnvinfer-dev python3-libnvinfer-dispatch python3-libnvinfer-lean
-Pin: version 10.16.2.10-1+cuda13.2
+# ---- TensorRT: b56 era (10.16 -> 11.4, soname 10 -> 11) ----
+# The b56 closure uses the libnvinfer11 set; the libnvinfer10-named
+# packages still published in the suite belong to the older 10.16.2.10
+# build and are intentionally NOT pinned here.
+Package: tensorrt tensorrt-libs tensorrt-dev libnvinfer-bin libnvinfer-cmake-dev libnvinfer-dev libnvinfer-dispatch-dev libnvinfer-dispatch11 libnvinfer-dla-compiler11 libnvinfer-headers-dev libnvinfer-headers-plugin-dev libnvinfer-headers-python-plugin-dev libnvinfer-lean-dev libnvinfer-lean11 libnvinfer-plugin-dev libnvinfer-plugin11 libnvinfer-safe-headers-dev libnvinfer-vc-plugin-dev libnvinfer-vc-plugin11 libnvinfer11 libnvonnxparsers-dev libnvonnxparsers11 python3-libnvinfer python3-libnvinfer-dev python3-libnvinfer-dispatch python3-libnvinfer-lean
+Pin: version 11.4.1.31-1+cuda13.4
 Pin-Priority: 1001
 
-# ---- Nsight Systems: b49 era ----
-Package: nsight-systems-2026.3.1
-Pin: version 2026.3.1.157-263138048394v0
+# ---- Nsight Systems: b56 era (2026.3.1 -> 2026.5.1) ----
+Package: nsight-systems-2026.5.1
+Pin: version 2026.5.1.161-265138896106v0
 Pin-Priority: 1001
 
-# ---- NVIDIA container stack: b49 era ----
+# ---- Nsight Systems for the CUDA 13.2 toolchain chain ----
+Package: nsight-systems-2025.6.3
+Pin: version 2025.6.3.541-256337736014v0
+Pin-Priority: 1001
+
+# ---- Nsight Compute (CUDA visual-tools chain, single published build) ----
+Package: nsight-compute-2026.1.1
+Pin: version 2026.1.1.2-1
+Pin-Priority: 1001
+
+# ---- NVIDIA container stack: b56 era (unchanged from b49) ----
 Package: libnvidia-container1 libnvidia-container-tools nvidia-container-toolkit-base nvidia-container-toolkit
 Pin: version 1.19.1-1
 Pin-Priority: 1001
 
-# ---- CUDA toolkit metas: 13.2.2-1 era ----
-Package: cuda cuda-13-2 cuda-command-line-tools-13-2 cuda-compiler-13-2 cuda-libraries-13-2 cuda-libraries-dev-13-2 cuda-minimal-build-13-2 cuda-nsight-compute-13-2 cuda-nsight-systems-13-2 cuda-runtime-13-2 cuda-tools-13-2 cuda-visual-tools-13-2 cuda-toolkit cuda-toolkit-13 cuda-toolkit-13-2 nvidia-gds nvidia-gds-13-2 gds-tools-13-2
+# ---- CUDA toolkit metas: 13.2.2-1 era (unchanged from b49) ----
+# gds-tools-13-2 is NOT a 13.2.2-1 package (it tracks libcufile 1.17.1.22);
+# it is pinned in the libcufile group below instead.
+Package: cuda cuda-13-2 cuda-command-line-tools-13-2 cuda-compiler-13-2 cuda-libraries-13-2 cuda-libraries-dev-13-2 cuda-minimal-build-13-2 cuda-nsight-compute-13-2 cuda-nsight-systems-13-2 cuda-runtime-13-2 cuda-tools-13-2 cuda-visual-tools-13-2 cuda-toolkit cuda-toolkit-13 cuda-toolkit-13-2 nvidia-gds nvidia-gds-13-2
 Pin: version 13.2.2-1
 Pin-Priority: 1001
 
 # ---- CUDA libs 13.2.86 era ----
-Package: cuda-cudart-13-2 cuda-cudart-dev-13-2 cuda-cccl-13-2 cuda-culibos-13-2 cuda-culibos-dev-13-2 cuda-cupti-13-2 cuda-cupti-dev-13-2 cuda-documentation-13-2 cuda-driver-dev-13-2 cuda-gdb-13-2 cuda-gdb-src-13-2 cuda-nvtx-13-2 cuda-profiler-api-13-2 libcudla-13-2 libcudla-dev-13-2
+Package: cuda-cudart-13-2 cuda-cudart-dev-13-2 cuda-cccl-13-2 cuda-culibos-13-2 cuda-culibos-dev-13-2 cuda-cupti-13-2 cuda-cupti-dev-13-2 cuda-documentation-13-2 cuda-driver-dev-13-2 cuda-gdb-13-2 cuda-gdb-src-13-2 cuda-nvtx-13-2 cuda-profiler-api-13-2 libcudla-13-2 libcudla-dev-13-2 cuda-toolkit-config-common cuda-toolkit-13-config-common cuda-toolkit-13-2-config-common
 Pin: version 13.2.86-1
 Pin-Priority: 1001
 
 # ---- CUDA tools 13.2.86 era ----
-Package: cuda-crt-13-2 cuda-ctadvisor-13-2 cuda-cuobjdump-13-2 cuda-cuxxfilt-13-2 cuda-nvcc-13-2 cuda-nvdisasm-13-2 cuda-nvprune-13-2 cuda-nvrtc-13-2 cuda-nvrtc-dev-13-2 cuda-tileiras-13-2 libnvfatbin-13-2 libnvfatbin-dev-13-2 libnvjitlink-13-2 libnvjitlink-dev-13-2 libnvptxcompiler-13-2 libnvvm-13-2 libcuobjclient-13-2 libcuobjclient-dev-13-2
+# libcuobjclient-13-2 / -dev are versioned 1.1.1.22-1 (not 13.2.x); they are
+# pinned in their own stanza below together with gds-tools-13-2 (1.17.1.22-1,
+# moved here from the 13.2.2-1 metas group of the 7.2.1 file where the same
+# wrong-version membership existed).
+Package: cuda-crt-13-2 cuda-ctadvisor-13-2 cuda-cuobjdump-13-2 cuda-cuxxfilt-13-2 cuda-nvcc-13-2 cuda-nvdisasm-13-2 cuda-nvprune-13-2 cuda-nvrtc-13-2 cuda-nvrtc-dev-13-2 cuda-tileiras-13-2 libnvfatbin-13-2 libnvfatbin-dev-13-2 libnvjitlink-13-2 libnvjitlink-dev-13-2 libnvptxcompiler-13-2 libnvvm-13-2
 Pin: version 13.2.86-1
+Pin-Priority: 1001
+
+# ---- GDS / cuobjclient (versioned off-cycle from the 13.2.x series) ----
+# gds-tools-13-2 tracks libcufile 1.17.1.22-1; libcuobjclient-13-2 / -dev
+# are 1.1.1.22-1. gds-tools was listed (with a non-matching pin) in the
+# 13.2.2-1 metas group of the 7.2.1 file; both live here now.
+Package: gds-tools-13-2
+Pin: version 1.17.1.22-1
+Pin-Priority: 1001
+
+Package: libcuobjclient-13-2 libcuobjclient-dev-13-2
+Pin: version 1.1.1.22-1
 Pin-Priority: 1001
 
 Package: cuda-nvml-dev-13-2 cuda-sandbox-dev-13-2
@@ -91,7 +134,7 @@ Package: cuda-sanitizer-13-2
 Pin: version 13.2.87-1
 Pin-Priority: 1001
 
-# ---- CUDA math libraries: b49-era builds ----
+# ---- CUDA math libraries: b56-era builds ----
 Package: libcublas-13-2 libcublas-dev-13-2
 Pin: version 13.4.1.3-1
 Pin-Priority: 1001
