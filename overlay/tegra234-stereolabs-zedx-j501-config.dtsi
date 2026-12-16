@@ -1,0 +1,154 @@
+// SPDX-License-Identifier: GPL-2.0-only
+
+/*
+ * Board-level configuration for tegra234-stereolabs-zedx-j501-overlay.dts
+ *
+ * reComputer Robotics J501 (AGX Orin, t234) with two GMSL 4CH Extension
+ * Boards (one MAX96712 + 4x FAKRA each): slot J22 (channel "a") and slot
+ * J23 (channel "b").  This is the Robo J501 only; the Mini J501X has its
+ * own dedicated overlay (tegra234-stereolabs-zedx-j501-mini-*).
+ *
+ * I2C (verified against recomputer_robotics_j501 + GMSL_4CH_Extension_Board
+ * schematics; the ext board J2.43/45 CAM_I2C wires through 0R to the
+ * MAX96712 SIOD pins):
+ *   J22.43/45 -> I2C_GP4 -> J4.J52  -> module DP1_AUX -> dp_aux_ch1 ->
+ *                                    i2c@3190000 (bus 3)
+ *   J23.43/45 -> I2C_GP8 -> J4.D61  -> gen8_i2c -> i2c@c250000 (bus 7)
+ *   (J22/J23.47/49 I2C_GP2/GP7 reach the MAX20087 + board EEPROM only —
+ *   power enable is driven through U6 from J2.59, no DT node needed.)
+ *
+ * GPIO (verified against carrier schematics and the reserver-gmsl
+ * production DT, which hogs the same lines):
+ *   CAM0_RST  = J22.53 -> J4.L5  (ext board GPIO_PWR_INT) -> MAIN(H,3)
+ *   CAM0_PWDN = J22.51 -> J4.L49 (ext board GPIO_PWDN = MAX96712 PWDN)
+ *                                                          -> MAIN(H,6)
+ *   CAM1_RST  = J23.53 -> J4.F9  (ext board GPIO_PWR_INT) -> MAIN(AC,1)
+ *   CAM1_PWDN = J23.51 -> J4.F10 (ext board GPIO_PWDN)    -> MAIN(AC,0)
+ *
+ *   Unlike the Mini J501X (where the carrier PWDN nets ended unconnected
+ *   on the 8CH board), on the Robo carrier CAM0/CAM1_PWDN are the real
+ *   deserializer PWDN lines of the 4CH boards.
+ *
+ *   Camera 12V power (MAX20087): CAM0_VDD_EN_3V3 / CAM1_VDD_EN_3V3 come
+ *   from the carrier PCA9535 (gpio_xten lines 14 / 5 on i2c@3160000) and
+ *   gate the FAKRA 12V through U6 into the MAX20087.  The Robo base DT
+ *   carries CAM0_VDD/CAM1_VDD child nodes under gpio_xten@21, but they
+ *   lack the required "gpio-hog" property, so gpiolib ignores them and
+ *   both lines float as pca9535 inputs (board R10 pulls them low): no
+ *   12V on the GMSL connectors, cameras never lock, and sl_max96712
+ *   reports "Active GMSL ports : 0" (verified on hardware 2026-10-08).
+ *   BOARD_GPIO_SETUP below installs a proper hog for both lines.
+ */
+
+#include <dt-bindings/pinctrl/pinctrl-tegra.h>
+
+#define ZEDX_OVERLAY_NAME	"Stereolabs ZED X for reComputer J501 Robo"
+
+/* Platform module devname/proc paths.  Deserializer #0 (slot J22) is on
+ * i2c@3190000 (bus 3), deserializer #1 (slot J23) on i2c@c250000 (bus 7).
+ * Bus numbers must match the runtime `i2cdetect -l` assignment. */
+#define ZEDX_DEVNAME_LEFT0	"zedx 3-0028"
+#define ZEDX_DEVNAME_RIGHT0	"zedx 3-0020"
+#define ZEDX_DEVNAME_LEFT1	"zedx 3-0038"
+#define ZEDX_DEVNAME_RIGHT1	"zedx 3-0030"
+#define ZEDX_DEVNAME_LEFT2	"zedx 3-0048"
+#define ZEDX_DEVNAME_RIGHT2	"zedx 3-0040"
+#define ZEDX_DEVNAME_LEFT3	"zedx 3-0014"
+#define ZEDX_DEVNAME_RIGHT3	"zedx 3-0041"
+#define ZEDX_DEVNAME_ONE_GS0	"zedx 3-0010"
+#define ZEDX_DEVNAME_ONE_GS1	"zedx 3-0011"
+#define ZEDX_DEVNAME_ONE_GS2	"zedx 3-0012"
+#define ZEDX_DEVNAME_ONE_GS3	"zedx 3-0013"
+
+#define ZEDX_PROC_LEFT0		"/sys/firmware/devicetree/base/bus@0/i2c@3190000/zedx_left_0@28"
+#define ZEDX_PROC_RIGHT0	"/sys/firmware/devicetree/base/bus@0/i2c@3190000/zedx_right_0@20"
+#define ZEDX_PROC_LEFT1		"/sys/firmware/devicetree/base/bus@0/i2c@3190000/zedx_left_1@38"
+#define ZEDX_PROC_RIGHT1	"/sys/firmware/devicetree/base/bus@0/i2c@3190000/zedx_right_1@30"
+#define ZEDX_PROC_LEFT2		"/sys/firmware/devicetree/base/bus@0/i2c@3190000/zedx_left_2@48"
+#define ZEDX_PROC_RIGHT2	"/sys/firmware/devicetree/base/bus@0/i2c@3190000/zedx_right_2@40"
+#define ZEDX_PROC_LEFT3		"/sys/firmware/devicetree/base/bus@0/i2c@3190000/zedx_left_3@14"
+#define ZEDX_PROC_RIGHT3	"/sys/firmware/devicetree/base/bus@0/i2c@3190000/zedx_right_3@41"
+#define ZEDX_PROC_ONE_GS0	"/sys/firmware/devicetree/base/bus@0/i2c@3190000/zedxone_gs_0@10"
+#define ZEDX_PROC_ONE_GS1	"/sys/firmware/devicetree/base/bus@0/i2c@3190000/zedxone_gs_1@11"
+#define ZEDX_PROC_ONE_GS2	"/sys/firmware/devicetree/base/bus@0/i2c@3190000/zedxone_gs_2@12"
+#define ZEDX_PROC_ONE_GS3	"/sys/firmware/devicetree/base/bus@0/i2c@3190000/zedxone_gs_3@13"
+
+#define ZEDX_DEVNAME_LEFT4	"zedx 7-0028"
+#define ZEDX_DEVNAME_RIGHT4	"zedx 7-0020"
+#define ZEDX_DEVNAME_LEFT5	"zedx 7-0038"
+#define ZEDX_DEVNAME_RIGHT5	"zedx 7-0030"
+#define ZEDX_DEVNAME_LEFT6	"zedx 7-0048"
+#define ZEDX_DEVNAME_RIGHT6	"zedx 7-0040"
+#define ZEDX_DEVNAME_LEFT7	"zedx 7-0014"
+#define ZEDX_DEVNAME_RIGHT7	"zedx 7-0041"
+#define ZEDX_DEVNAME_ONE_GS4	"zedx 7-0010"
+#define ZEDX_DEVNAME_ONE_GS5	"zedx 7-0011"
+#define ZEDX_DEVNAME_ONE_GS6	"zedx 7-0012"
+#define ZEDX_DEVNAME_ONE_GS7	"zedx 7-0013"
+
+#define ZEDX_PROC_LEFT4		"/sys/firmware/devicetree/base/bus@0/i2c@c250000/zedx_left_4@28"
+#define ZEDX_PROC_RIGHT4	"/sys/firmware/devicetree/base/bus@0/i2c@c250000/zedx_right_4@20"
+#define ZEDX_PROC_LEFT5		"/sys/firmware/devicetree/base/bus@0/i2c@c250000/zedx_left_5@38"
+#define ZEDX_PROC_RIGHT5	"/sys/firmware/devicetree/base/bus@0/i2c@c250000/zedx_right_5@30"
+#define ZEDX_PROC_LEFT6		"/sys/firmware/devicetree/base/bus@0/i2c@c250000/zedx_left_6@48"
+#define ZEDX_PROC_RIGHT6	"/sys/firmware/devicetree/base/bus@0/i2c@c250000/zedx_right_6@40"
+#define ZEDX_PROC_LEFT7		"/sys/firmware/devicetree/base/bus@0/i2c@c250000/zedx_left_7@14"
+#define ZEDX_PROC_RIGHT7	"/sys/firmware/devicetree/base/bus@0/i2c@c250000/zedx_right_7@41"
+#define ZEDX_PROC_ONE_GS4	"/sys/firmware/devicetree/base/bus@0/i2c@c250000/zedxone_gs_4@10"
+#define ZEDX_PROC_ONE_GS5	"/sys/firmware/devicetree/base/bus@0/i2c@c250000/zedxone_gs_5@11"
+#define ZEDX_PROC_ONE_GS6	"/sys/firmware/devicetree/base/bus@0/i2c@c250000/zedxone_gs_6@12"
+#define ZEDX_PROC_ONE_GS7	"/sys/firmware/devicetree/base/bus@0/i2c@c250000/zedxone_gs_7@13"
+
+/* All four camera control lines are MAIN GPIOs on the Robo carrier. */
+#define CAM0_RST_L		TEGRA234_MAIN_GPIO(H, 3)
+#define CAM0_PWDN		TEGRA234_MAIN_GPIO(H, 6)
+#define CAM1_RST_L		TEGRA234_MAIN_GPIO(AC, 1)
+#define CAM1_PWDN		TEGRA234_MAIN_GPIO(AC, 0)
+
+#define TEGRA_ZEDX_GMSL_I2C	i2c@3190000
+#define TEGRA_ZEDX_GMSL_I2C_1	i2c@c250000
+#define ZEDX_DSER_PWR_GPIO	<&gpio CAM0_PWDN GPIO_ACTIVE_HIGH>
+#define ZEDX_DSER_B_PWR_GPIO	<&gpio CAM1_PWDN GPIO_ACTIVE_HIGH>
+
+/* Hold reset/PWDN high at boot.  PWDN must be hogged here (not left for
+ * the driver to raise at probe): a deserializer held in power-down answers
+ * no I2C, so probe would fail before it ever raised PWDN itself.  This
+ * mirrors the reserver-gmsl production base DT, which hogs the same four
+ * lines.  Distinct node name so the overlay merges cleanly over whatever
+ * hog nodes the base DT already carries.
+ *
+ * The gpio_xten hog below is REQUIRED: it enables the FAKRA 12V (MAX20087)
+ * for both camera slots.  Without it cameras stay unpowered and the
+ * deserializer finds no GMSL links — see the header comment. */
+#define BOARD_GPIO_SETUP \
+	gpio@2200000 { \
+		camera-control-output-high1 { \
+			gpio-hog; \
+			output-high; \
+			gpios = <CAM0_RST_L 0 CAM0_PWDN 0 CAM1_RST_L 0 CAM1_PWDN 0>; \
+			label = "cam0-rst", "cam0-pwdn", "cam1-rst", "cam1-pwdn"; \
+		}; \
+	}; \
+	i2c@3160000 { \
+		gpio_xten@21 { \
+			zedx-cam-vdd-output-high { \
+				gpio-hog; \
+				gpios = <14 GPIO_ACTIVE_HIGH 5 GPIO_ACTIVE_HIGH>; \
+				output-high; \
+				line-name = "CAM0_VDD_EN", "CAM1_VDD_EN"; \
+			}; \
+		}; \
+	};
+
+/* Keep empty.  Robo BCT pinmux leaves gen8_i2c and dp_aux_ch1 pads at
+ * PULL_NONE (unlike the Mini BCT, which pulls gen8 up); both buses
+ * enumerated the MAX96712s during the Sept 2026 J22/J23 bring-up, and a
+ * pinctrl group attached to the pinmux controller's own node is never
+ * applied by the kernel anyway (see the Mini config for the full story).
+ * If bus 7 ever proves marginal, fix it in the Robo BCT
+ * (recomputer-robotics-agx-orin-j501x-pinmux.dtsi), not here. */
+#define BOARD_PINMUX_SETUP
+
+/* No fixed regulators needed: the gpio_xten hog in BOARD_GPIO_SETUP turns
+ * the FAKRA 12V on directly (MAX20087 EN via U6 buffer). */
+#define BOARD_GPIOS_SET
