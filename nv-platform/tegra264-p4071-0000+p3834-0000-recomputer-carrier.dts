@@ -1,0 +1,52 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// SPDX-FileCopyrightText: Copyright (c) 2024-2025, NVIDIA CORPORATION & AFFILIATES.  All rights reserved.
+/dts-v1/;
+
+#include "tegra264-p3834-0000.dtsi"
+#include "tegra264-p4071-0000.dtsi"
+#include "tegra264-p4071-0000-recomputer-carrier-common.dtsi"
+
+/ {
+	model = "Seeed reComputer Carrier j6014 board";
+	compatible = "nvidia,p4071-0000+p3834-0000", "nvidia,p3834-0000", "nvidia,tegra264";
+
+	/* T4000 has no FSI; native MTTCAN controllers are unavailable. */
+	bus@0 {
+		mttcan@8110330000 {
+			status = "disabled";
+		};
+
+		mttcan@8110340000 {
+			status = "disabled";
+		};
+	};
+
+	/*
+	 * T4000 (p3834-0000) has a single ISP instance, but the default map in
+	 * tegra264.dtsi alternates sensors between ISP0 and ISP1, so SIPL fails
+	 * on odd sensor IDs ("isp capture setup ioctl failed: 22").  Map every
+	 * sensor to ISP0, as NVIDIA's own p3834-0000 devkit DTS does.  Only
+	 * libnvsipl reads this table; Argus / V4L2 cameras are not affected.
+	 */
+	tegra-isp-map {
+		nvidia,isp-mapping =
+			<0 0>,
+			<1 0>,
+			<2 0>,
+			<3 0>,
+			<4 0>,
+			<5 0>,
+			<6 0>,
+			<7 0>,
+			<8 0>,
+			<9 0>,
+			<10 0>,
+			<11 0>,
+			<12 0>,
+			<13 0>,
+			<14 0>,
+			<15 0>,
+			<16 0>,
+			<17 0>;
+	};
+};

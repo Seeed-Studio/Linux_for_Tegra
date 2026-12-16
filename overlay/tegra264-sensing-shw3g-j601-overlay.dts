@@ -1,0 +1,116 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/*
+ * SENSING SHW3G (Sony IMX900 + MAX96717, GMSL2) on reComputer Thor J601
+ * with one or two Seeed GMSL 4CH Extension Boards (MAX96712 + MAX20087).
+ *
+ * The camera is driven entirely from user space by NVIDIA SIPL with
+ * SENSING's UDDF drivers (TRD1_G2A_AGX_THOR_SIPL_JP7.2_L4TR39.2 package):
+ * nvsipl_camera talks to the deserializer / serializer / sensor through
+ * /dev/i2c-N and toggles the deserializer PWDN line through
+ * /dev/gpiochipN.  No V4L2 sensor driver, no tegra-capture-vi / NVCSI
+ * graph and no tegra-camera-platform node are involved, so this overlay
+ * only prepares the board-level lines SIPL cannot reach.
+ *
+ * Wiring (J601 carrier + 4CH board allegro netlists):
+ *
+ *   slot J26                               slot J27
+ *   MAX96712  0x29 on I2C_GP3  (/dev/i2c-3)   0x29 on I2C_GP9  (/dev/i2c-9)
+ *   MAX20087  0x28 on I2C_GP2  (/dev/i2c-2)   0x28 on I2C_GP11 (/dev/i2c-11)
+ *   PWDN      CAM0_PWDN   MAIN(AL,1) line 32  CAM2_PWDN   MAIN(P,4) line 98
+ *   RST       CAM0_RST    MAIN(V,2)           CAM1_RST    MAIN(Q,3)
+ *   12V PoC   CAM0_VDD_EN MAIN(V,3)           CAM1_VDD_EN MAIN(R,1)
+ *   CSI       controllers 0..3 ->             controllers 0..3 ->
+ *             bricks C, D, A, B               bricks G, H, E, F
+ *             (2 data lanes per brick, so the MAX96712 runs 4x2.  On Thor
+ *             bricks F and H deliver no frames, so the platform JSON puts
+ *             J27 links A+B on G and C+D on E.)
+ *
+ * What this overlay does:
+ *
+ *  - Hogs RST and VDD_EN high.  The MB1 BCT drives all six camera
+ *    control lines low; VDD_EN gates the MAX20087 EN pin through U6 (R10
+ *    pulls it low), and with EN high the MAX20087 powers all four FAKRA
+ *    ports by default.  SIPL cannot switch the MAX20087 itself on this
+ *    board because it sits on a different I2C bus than the deserializer,
+ *    so the platform JSON declares no module power controller.
+ *
+ *  - Leaves both PWDN lines alone.  The deserializer power driver named in
+ *    the platform JSON (SharedGpioDeserPower, part of the SENSING max96712
+ *    library built for J601) requests them through the gpiochip character
+ *    device (gpioPinIndex in the platform JSON); a hog here would make that
+ *    request fail with EBUSY.
+ *    For the same reason this overlay must not be combined with
+ *    tegra264-stereolabs-zedx-j601-overlay, which hogs PWDN and binds a
+ *    kernel driver to 0x29.
+ *
+ *  - Enables I2C_GP11 so the J27 board's MAX20087 / ID EEPROM can be
+ *    reached for diagnostics (the J26 pair is on the always-on I2C_GP2).
+ *    The pins are already muxed to i2c11 in the J601 MB1 pinmux.
+ *
+ *  - Sets PWM10 (PV.01 -> pin39 FRSYNC of J26 and, through R429, of J27
+ *    -> MAX96712 MFP2) to a depth of 44, i.e. 45 counts per period.  In SHW3G
+ *    external-trigger mode this pin carries the sensor XHS, which the
+ *    SENSING max96712 library (J601 build) starts through sysfs while the
+ *    camera streams: 27 MHz / 7 / 45 = 85.71 kHz in the 30 fps mode (81 kHz
+ *    asked; up to 86.3 kHz verified with two cameras per CSI port) and
+ *    27 MHz / 4 / 45 = 150.0 kHz in the 60 fps mode (148.74 kHz asked).  The
+ *    default depth of 255 caps the output at 105 kHz, and the T264 PWM stops
+ *    toggling below a depth of 36.  Nothing else uses PWM10, and the PWM
+ *    stays off while no camera runs.  Never read its registers while it is
+ *    off: the access times out and the CBB then blocks the PWM until reboot.
+ *
+ *  - Tri-states the PM.00 pad (PWM9, normally an output driven low while
+ *    PWM9 is off): R429 ties it to the PV.01 net, so it would short the
+ *    XHS.
+ */
+
+/dts-v1/;
+/plugin/;
+
+#include <dt-bindings/gpio/tegra264-gpio.h>
+#include <dt-bindings/pinctrl/pinctrl-tegra.h>
+
+#define CAM0_RST	TEGRA264_MAIN_GPIO(V, 2)
+#define CAM0_VDD_EN	TEGRA264_MAIN_GPIO(V, 3)
+#define CAM1_RST	TEGRA264_MAIN_GPIO(Q, 3)
+#define CAM1_VDD_EN	TEGRA264_MAIN_GPIO(R, 1)
+
+/ {
+	overlay-name = "SENSING SHW3G SIPL for reComputer Thor J601";
+	jetson-header-name = "Jetson AGX CSI Connector";
+	compatible = "nvidia,p4071-0000+p3834-0000", "nvidia,p4071-0000+p3834-0008";
+
+	fragment@0 {
+		target-path = "/";
+		__overlay__ {
+			bus@0 {
+				gpio@810c300000 {
+					sensing-shw3g-rst-vdd-en-output-high {
+						gpio-hog;
+						output-high;
+						gpios = <CAM0_RST 0 CAM0_VDD_EN 0
+							 CAM1_RST 0 CAM1_VDD_EN 0>;
+						line-name = "sensing-shw3g-rst-vdd-en";
+					};
+				};
+
+				i2c@810c6c0000 {
+					status = "okay";
+				};
+
+				pwm@810c620000 {
+					nvidia,pwm-depth = <44>;
+				};
+
+				pinmux@810c281000 {
+					recomputer-carrier-pinmux {
+						sensing-shw3g-pwm9-pm0 {
+							nvidia,pins = "gp_pwm9_pm0";
+							nvidia,tristate = <TEGRA_PIN_ENABLE>;
+						};
+					};
+				};
+			};
+		};
+	};
+};
